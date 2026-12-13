@@ -13,7 +13,7 @@ import {
 
 export const metadata: Metadata = createPageMetadata({
   title: siteConfig.defaultTitle,
-  description: siteConfig.fullDescription,
+  description: siteConfig.description,
   path: "/",
   keywords: homepageKeywords,
   absoluteTitle: true,

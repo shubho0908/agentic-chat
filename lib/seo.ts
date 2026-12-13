@@ -3,9 +3,9 @@ import { appBaseUrl } from "@/lib/appUrl";
 
 export const siteConfig = {
   name: "Agentic Chat",
-  defaultTitle: "Agentic Chat | AI-Powered Research, Documents & Workflow Automation",
+  defaultTitle: "Agentic Chat | AI Agents for Research, Files & Apps",
   description:
-    "Your AI workspace that researches, reads documents, remembers context, and connects to the tools you already use. One chat to rule them all.",
+    "AI agents that search the web, read your files, remember context, and work across Gmail, Drive, Slack, Notion, GitHub and Linear in one chat.",
   fullDescription:
     "Agentic Chat combines intelligent query routing, RAG-powered document analysis, persistent memory, deep research, and native integrations with Gmail, Drive, Slack, Notion, GitHub, and Linear into a single AI workspace.",
   defaultOgImagePath: "/opengraph-image",

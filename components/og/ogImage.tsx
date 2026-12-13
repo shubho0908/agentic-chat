@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 
 export const ogSize = { width: 1200, height: 630 };
+export const ogContentType = "image/jpeg";
 const tagline = "AI agents for your files, apps and the web.";
 export const ogAlt = `Agentic Chat. ${tagline}`;
 
@@ -88,7 +90,7 @@ export async function renderOgImage() {
     asset("dm-sans-400.ttf"),
   ]);
 
-  return new ImageResponse(
+  const rendered = new ImageResponse(
     (
       <div style={{ position: "relative", display: "flex", width: "100%", height: "100%", color: ink, fontFamily: "DM Sans" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -105,4 +107,14 @@ export async function renderOgImage() {
       ],
     },
   );
+
+  // ImageResponse only emits PNG, which is too heavy for this photographic scene.
+  // Full chroma resolution keeps the lettering and logo edges sharp.
+  const jpeg = await sharp(Buffer.from(await rendered.arrayBuffer()))
+    .jpeg({ quality: 92, chromaSubsampling: "4:4:4", mozjpeg: true })
+    .toBuffer();
+  const headers = new Headers(rendered.headers);
+  headers.set("content-type", ogContentType);
+
+  return new Response(new Uint8Array(jpeg), { headers });
 }
