@@ -5,6 +5,9 @@ import { routeContext } from "@/lib/contextRouter";
 import { decideConversationResources, validateResourceDecision, type DecideResources } from "@/lib/chat/semanticResourceSelection";
 import type { ResourceCandidate } from "@/lib/chat/resourceSelection";
 import { MessageRole } from "@/lib/schemas/chat";
+import { loadFixtureCatalog } from "./fixtures/modelCatalog";
+
+loadFixtureCatalog();
 
 const pdf: ResourceCandidate = { id: "pdf", kind: "document", current: false, messageId: "old-pdf", fileName: "resume.pdf", fileUrl: "https://utfs.io/f/pdf", fileType: "application/pdf", fileSize: 100 };
 const image: ResourceCandidate = { id: "image", kind: "image", current: false, messageId: "later-image", fileName: "photo.png", fileUrl: "https://utfs.io/f/image", fileType: "image/png", fileSize: 100 };

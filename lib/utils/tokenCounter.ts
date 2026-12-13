@@ -1,13 +1,9 @@
 import { encoding_for_model, get_encoding, type TiktokenModel } from "tiktoken";
 import type { Message, MessageContentPart } from "@/lib/schemas/chat";
 import type { TokenUsage } from "@/types/chat";
-import { OPENAI_MODELS } from "@/constants/openai-models";
+import { getModelById } from "@/constants/openai-models";
 import { getResponseTokenReserve } from "@/lib/modelPolicy";
 import { estimateImageTokensForModel } from "@/lib/utils/imageTokenCost";
-
-const MODEL_TOKEN_LIMITS: Record<string, number> = Object.fromEntries(
-  OPENAI_MODELS.map((model) => [model.id, model.contextWindow]),
-);
 
 const TOKENS_PER_MESSAGE = 4;
 
@@ -97,7 +93,7 @@ function countContentTokens(
 }
 
 function getModelContextWindow(model: string): number {
-  return MODEL_TOKEN_LIMITS[model] || 128000;
+  return getModelById(model)?.contextWindow ?? 128000;
 }
 
 export function calculateTokenUsage(

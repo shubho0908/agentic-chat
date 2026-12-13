@@ -1,7 +1,8 @@
+import { ensureModelCatalog } from "@/lib/modelCatalog";
 import { NextRequest } from "next/server";
 import { headers } from "next/headers";
 import { getAuthenticatedUser, errorResponse, getUserApiKey, verifyConversationOwnership } from "@/lib/apiUtils";
-import { HTTP_STATUS } from "@/constants/errors";
+import { API_ERROR_MESSAGES, HTTP_STATUS } from "@/constants/errors";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rateLimit";
 import { Command } from "@langchain/langgraph";
 import { getConnectedToolkits } from "@/lib/tools/composio/auth";
@@ -12,7 +13,7 @@ import { HUMAN_IN_THE_LOOP_APPROVED, HUMAN_IN_THE_LOOP_DENIED } from "@/lib/orch
 import { createStreamEventMapper, handleGraphInterrupt, terminalAnswerText } from "@/lib/orchestrator/streaming";
 import { encodeDone, encodeError } from "@/lib/chat/streamingHelpers";
 import { createSafeStream } from "@/lib/chat/safeStream";
-import { DEFAULT_MODEL, REASONING_EFFORTS, getSupportedReasoningEfforts, isReasoningEffortSupported } from "@/constants/openai-models";
+import { getDefaultModelId, REASONING_EFFORTS, getSupportedReasoningEfforts, isReasoningEffortSupported } from "@/constants/openai-models";
 import { validateRequestedModel, parseReasoningEffortParam } from "@/lib/modelPolicy";
 import { logger } from "@/lib/logger";
 import { toUserFriendlyError } from "@/lib/errorMessages";
@@ -66,8 +67,12 @@ export async function POST(request: NextRequest) {
 
     const body = rawBody;
     const { conversationId, approved, response } = body;
-    const requestedModel = typeof body.model === "string" ? body.model.trim() : DEFAULT_MODEL;
-    const model = validateRequestedModel(requestedModel) ?? DEFAULT_MODEL;
+    const models = await ensureModelCatalog({ getApiKey: () => getUserApiKey(user.id) });
+    if (models.length === 0) {
+      return errorResponse(API_ERROR_MESSAGES.MODELS_UNAVAILABLE, undefined, HTTP_STATUS.SERVICE_UNAVAILABLE);
+    }
+    const requestedModel = typeof body.model === "string" ? body.model.trim() : getDefaultModelId();
+    const model = validateRequestedModel(requestedModel) ?? getDefaultModelId();
 
     if (!conversationId || typeof conversationId !== "string") {
       return errorResponse("Missing conversationId", undefined, HTTP_STATUS.BAD_REQUEST);

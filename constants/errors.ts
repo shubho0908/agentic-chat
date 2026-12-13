@@ -65,6 +65,7 @@ export const API_ERROR_MESSAGES = {
   ATTACHMENT_UNAUTHORIZED: "Unauthorized access to attachment",
   RAG_MISSING_ENV_VARS: "Missing required environment variables",
   RAG_INVALID_EMBEDDING_DIMENSIONS: "EMBEDDING_DIMENSIONS must be a positive integer",
+  MODELS_UNAVAILABLE: "The model list is temporarily unavailable. Please try again in a minute",
 } as const;
 
 export const TOAST_ERROR_MESSAGES = {
@@ -161,4 +162,5 @@ export const HTTP_STATUS = {
   CONFLICT: 409,
   GONE: 410,
   INTERNAL_SERVER_ERROR: 500,
+  SERVICE_UNAVAILABLE: 503,
 } as const;

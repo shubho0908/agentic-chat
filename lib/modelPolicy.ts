@@ -1,24 +1,14 @@
 import type { ReasoningEffort } from "openai/resources/shared";
 import {
-  OPENAI_MODELS,
   getDefaultReasoningEffort,
+  getModelById,
   isReasoningEffortSupported,
   reasoningEffortSchema,
   type ReasoningEffortLevel,
 } from "@/constants/openai-models";
 
-const ALLOWED_MODELS = new Map(OPENAI_MODELS.map((model) => [model.id, model]));
-
-function isAllowedModel(model: string): boolean {
-  return ALLOWED_MODELS.has(model);
-}
-
 export function validateRequestedModel(model: string): string | null {
-  if (!isAllowedModel(model)) {
-    return null;
-  }
-
-  return model;
+  return getModelById(model) ? model : null;
 }
 
 /**
@@ -114,7 +104,7 @@ export function getSupportedTemperature(
 }
 
 function getModelContextWindow(model: string): number {
-  return ALLOWED_MODELS.get(model)?.contextWindow ?? 128000;
+  return getModelById(model)?.contextWindow ?? 128000;
 }
 
 export function getResponseTokenReserve(model: string): number {

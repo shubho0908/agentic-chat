@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { resolveResumeConfig } from "@/lib/orchestrator/resumeConfig";
+import { loadFixtureCatalog } from "./fixtures/modelCatalog";
+
+loadFixtureCatalog();
 
 test("persisted interrupt config wins over picker values", () => {
   const result = resolveResumeConfig("gpt-6-sol", "low", [

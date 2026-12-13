@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { HOOK_ERROR_MESSAGES } from "@/constants/errors";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiRoutes } from "@/lib/routes";
@@ -34,6 +35,7 @@ export function useApiKey() {
 
 export function useApiKeyMutations() {
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   const saveApiKey = useMutation({
     mutationFn: async (apiKey: string) => {
@@ -52,6 +54,8 @@ export function useApiKeyMutations() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.apiKey });
+      // The model list depends on the key, so render it again.
+      router.refresh();
     },
   });
 
@@ -69,6 +73,8 @@ export function useApiKeyMutations() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.apiKey });
+      // The model list depends on the key, so render it again.
+      router.refresh();
     },
   });
 

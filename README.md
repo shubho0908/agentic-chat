@@ -57,7 +57,7 @@ pnpm dev
 
 ## Supported models
 
-Agentic Chat works with the GPT-6 family (Astra, 6.1 Sol, Sol, Luna) and the GPT-5.6 family (Sol, Terra, Luna). GPT-6 Sol is the default. All of them accept images, offer adjustable reasoning effort, and have a context window of up to 1.05M tokens.
+The model picker is built at runtime, so new OpenAI releases appear without a code change. It offers the newest model of each GPT tier your API key can call, with limits, prices and reasoning levels from [models.dev](https://models.dev). Tiers with no release in six months drop off.
 
 ## Documentation
 

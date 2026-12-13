@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  DEFAULT_MODEL,
   DEFAULT_REASONING_EFFORT,
-  OPENAI_MODELS,
   REASONING_EFFORTS,
+  getDefaultModelId,
   getDefaultReasoningEffort,
   getModelById,
   getModelCostMultiplier,
+  getPickerModels,
   getSupportedReasoningEfforts,
   isReasoningEffortSupported,
 } from "@/constants/openai-models";
@@ -29,6 +29,11 @@ import {
 import { resolveResumeConfig } from "@/lib/orchestrator/resumeConfig";
 import { calculateTokenUsage } from "@/lib/utils/tokenCounter";
 import { estimateImageTokensForModel } from "@/lib/utils/imageTokenCost";
+import { loadFixtureCatalog } from "./fixtures/modelCatalog";
+
+loadFixtureCatalog();
+const OPENAI_MODELS = getPickerModels();
+const DEFAULT_MODEL = getDefaultModelId();
 
 function withStorage(run: (values: Map<string, string>) => void) {
   const values = new Map<string, string>();
@@ -65,7 +70,6 @@ test("catalog identities, defaults, and prices are coherent", () => {
     assert.ok(model.name.trim());
     assert.ok(model.description.trim());
     assert.ok(Number.isSafeInteger(model.contextWindow) && model.contextWindow > 0);
-    assert.ok(model.capabilities.includes("text"));
     assert.equal(getModelById(model.id), model);
     assert.equal(validateRequestedModel(model.id), model.id);
     if (model.pricing) {
@@ -221,7 +225,7 @@ test("unavailable browser storage returns safe defaults", () => {
       configurable: true,
       get() { throw new Error("Storage access denied"); },
     });
-    assert.equal(getModel(), null);
+    assert.equal(getModel(), DEFAULT_MODEL);
     assert.deepEqual(getReasoningEffortMap(), {});
     assert.equal(getReasoningEffort(), getDefaultReasoningEffort(DEFAULT_MODEL));
     for (const model of OPENAI_MODELS) {

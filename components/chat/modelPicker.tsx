@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { ChevronDown, Check } from "lucide-react";
 import {
   DropdownMenu,
@@ -20,10 +19,11 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
-  OPENAI_MODELS,
   REASONING_EFFORT_META,
   getDefaultReasoningEffort,
+  getModelById,
   getModelCostMultiplier,
+  getPickerModels,
   getSupportedReasoningEfforts,
   formatCostMultiplier,
   type ReasoningEffortLevel,
@@ -86,10 +86,8 @@ export function ModelPicker({
   onEffortChange,
   disabled = false,
 }: ModelPickerProps) {
-  const selectedModelData = useMemo(
-    () => OPENAI_MODELS.find((model) => model.id === selectedModel),
-    [selectedModel]
-  );
+  const models = getPickerModels();
+  const selectedModelData = getModelById(selectedModel);
 
   return (
     <DropdownMenu>
@@ -111,7 +109,7 @@ export function ModelPicker({
               >
                 <OpenAIIcon className="size-4 shrink-0" />
                 <span className="hidden sm:inline sm:max-w-none">
-                  {selectedModelData?.name ?? "Select model"}
+                  {selectedModelData?.name ?? (models.length ? "Select model" : "Models unavailable")}
                 </span>
                 <ChevronDown className="size-3.5 shrink-0 opacity-60 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </button>
@@ -134,7 +132,7 @@ export function ModelPicker({
           Model
         </p>
         <div className="scrollbar-hide max-h-[400px] overflow-y-auto px-0.5">
-          {OPENAI_MODELS.map((model) => {
+          {models.map((model) => {
             const isSelected = selectedModel === model.id;
             const costMultiplier = getModelCostMultiplier(model);
             const storedEffort = effortByModel[model.id];

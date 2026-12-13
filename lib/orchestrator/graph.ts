@@ -9,7 +9,7 @@ import { routeAfterAgent } from "./nodes/reflector";
 import { getCheckpointer } from "./checkpointer";
 import { getToolsForRequest } from "./tools";
 import {
-  DEFAULT_MODEL,
+  getDefaultModelId,
   type ReasoningEffortLevel,
 } from "@/constants/openai-models";
 import { GraphNode } from "./constants";
@@ -24,7 +24,7 @@ interface CreateAgentGraphOptions {
 export async function createAgentGraph(
   userId: string,
   apiKey: string,
-  model = DEFAULT_MODEL,
+  model = getDefaultModelId(),
   options: CreateAgentGraphOptions = {},
 ) {
   const { reasoningEffort, connectedToolkits, ephemeralContext = [] } = options;

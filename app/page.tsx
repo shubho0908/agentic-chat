@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
 import { HomeEntry } from "@/components/homeEntry";
+import { ModelCatalog } from "@/components/providers/modelCatalog";
 import { JsonLd } from "@/components/seo/jsonLd";
 import { auth } from "@/lib/auth";
 import {
@@ -78,7 +79,13 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={homeStructuredData} />
-      <HomeEntry signedIn={!!session?.user} currentYear={currentYear} />
+      {session?.user ? (
+        <ModelCatalog>
+          <HomeEntry signedIn currentYear={currentYear} />
+        </ModelCatalog>
+      ) : (
+        <HomeEntry signedIn={false} currentYear={currentYear} />
+      )}
     </>
   );
 }
