@@ -205,9 +205,9 @@ test("mergeJevStats preserves totals and adds per-mode aggregates", () => {
 import { isJevStatsAllowedEmail } from "@/lib/jev/stats";
 
 test("isJevStatsAllowedEmail allows only the configured email and fails closed", () => {
-  const owner = "shubhobera98@gmail.com";
+  const owner = "shubhojeet@pragnyaa.in";
   assert.equal(isJevStatsAllowedEmail(owner, owner), true);
-  assert.equal(isJevStatsAllowedEmail("ShubhoBera98@Gmail.com", owner), true);
+  assert.equal(isJevStatsAllowedEmail(owner.toUpperCase(), owner), true);
   assert.equal(isJevStatsAllowedEmail(` ${owner} `, ` ${owner} `), true);
   assert.equal(isJevStatsAllowedEmail("someoneelse@gmail.com", owner), false);
   assert.equal(isJevStatsAllowedEmail(owner, undefined), false);

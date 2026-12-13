@@ -44,7 +44,7 @@ export default function TermsPage() {
       />
       <LegalRouteShell>
         <LegalDocument
-          eyebrow="Legal"
+          current="terms"
           title={PAGE_TITLE}
           subtitle="These terms explain how Agentic Chat works, what you can expect from the service, and the responsibilities that come with using it."
           lastUpdated={LAST_UPDATED}

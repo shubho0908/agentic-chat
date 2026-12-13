@@ -1,0 +1,148 @@
+.tour {
+  --blue: #215fa9;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.guide {
+  order: -1;
+  flex: 0 0 19rem;
+  display: flex;
+  flex-direction: column;
+  padding: 2.25rem 1.75rem 1.5rem;
+  background: linear-gradient(155deg, #e4f0fc, #f2f6fa 65%);
+  border-right: 1px solid var(--border);
+}
+
+.title {
+  max-width: 12ch;
+  font-size: 2.5rem;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.875rem;
+  margin-top: 1.75rem;
+  min-width: 0;
+}
+
+.chapter {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  align-items: center;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.chapter:hover { color: #173d64; }
+.chapter[aria-current] { color: var(--blue); }
+.number { font-variant-numeric: tabular-nums; font-size: 0.75rem; }
+.shortLabel { display: none; }
+
+.detail {
+  grid-column: 2;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.track {
+  display: flex;
+  height: 2px;
+  grid-column: 2;
+  background: #d4dfeb;
+}
+
+.chapter:has(~ [aria-current]) .track, .chapter[aria-current] .track:empty { background: currentColor; }
+.progress { display: block; height: 100%; background: currentColor; transform-origin: left; }
+
+.playback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: fit-content;
+  margin-top: auto;
+  min-height: 2.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.playback:hover { color: var(--blue); }
+.hint { font-size: 0.8rem; line-height: 1.45; color: var(--muted-foreground); text-wrap: balance; }
+
+.transcript {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1rem;
+  mask-image: linear-gradient(transparent, black 0.75rem, black calc(100% - 0.75rem), transparent);
+}
+
+/* The chat normally spans the viewport. Here the dialog is its viewport. */
+.transcript > div { width: 100%; padding-block: 0.5rem; }
+.transcript [data-tool-activity-row] { min-height: 2rem; }
+.transcript [data-tool-activity-summary] { min-height: 2.25rem; }
+.transcript [data-tool-activity-row] > span:first-of-type { font-size: 0.8125rem; }
+.transcript [data-tool-activity-row] > span[title] { font-size: 0.75rem; }
+.transcript :global(.dark\:text-amber-400) { color: #8c5014; }
+.transcript blockquote { color: #42576c; }
+
+@media (max-width: 55rem), (max-height: 42rem) {
+  .tour { flex-direction: column; }
+  .transcript { padding-inline: 0; }
+  .guide {
+    order: 0;
+    flex: none;
+    padding: 0.625rem 1rem 0.875rem;
+    border: none;
+    border-top: 1px solid var(--border);
+  }
+  .title, .detail, .number, .longLabel { display: none; }
+  .shortLabel { display: block; }
+  .controls { flex-direction: row; align-items: center; margin: 0; gap: 0.875rem; }
+  .chapter { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; align-items: stretch; min-height: 2.75rem; font-size: 0.825rem; }
+  .playback { order: -1; min-width: 2.5rem; border-radius: 50%; min-height: 2.5rem; background: var(--ink); color: white; margin: 0; }
+  .playback:hover { background: var(--blue); color: white; }
+  .hint { margin-top: 0.4rem; text-align: center; font-size: 0.75rem; }
+}
+
+@media (max-width: 35rem) {
+  .transcript > div { padding-inline: 0.625rem; }
+  .transcript [data-tool-activity-row] > span:first-of-type { max-width: none; flex: 1; }
+  .transcript [data-tool-activity-row] > span[title] { display: none; }
+}
+
+@media (max-height: 38rem) {
+  .guide { padding: 0.25rem 0.75rem 0.5rem; }
+  .hint { margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .transcript > div { animation: arrive 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .transcript > div:nth-child(2) { animation-delay: 320ms; }
+  .progress { animation: advance linear both; }
+  .tour[data-paused="true"] :is(.progress, :global(.animate-spin)) { animation-play-state: paused; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter[aria-current] .track { background: currentColor; }
+}
+
+@keyframes advance {
+  from { transform: scaleX(0); }
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(10px); }
+}

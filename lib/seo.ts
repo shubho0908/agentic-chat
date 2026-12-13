@@ -11,7 +11,7 @@ export const siteConfig = {
   defaultOgImagePath: "https://res.cloudinary.com/duhbdm1sx/image/upload/c_fill,w_1200,h_630,g_auto,q_auto,f_jpg/v1777040433/AC_q2skpe.jpg",
   url: appBaseUrl,
   locale: "en_US",
-  contactEmail: "dev@shubhojeet.com",
+  contactEmail: "shubhojeet@pragnyaa.in",
   githubUrl: "https://github.com/shubho0908/agentic-chat",
   category: "technology",
   classification: "AI productivity software",
