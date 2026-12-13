@@ -1,95 +1,163 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useRef } from "react";
-import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
-import { useInteractionTimeline, useShowcaseWidth, useViewportBounds } from "@/components/landing/interaction-showcase/hooks";
-import { DeviceShell } from "@/components/landing/interaction-showcase/primitives";
-import {
-  DeepResearchScene,
-  OrchestrationScene,
-  WebSearchScene,
-} from "@/components/landing/interaction-showcase/scenes";
-import { SCENE_LABELS, SCENE_ORDER, SCENE_TRANSITION } from "@/components/landing/interaction-showcase/constants";
-import { getDeviceKind } from "@/components/landing/interaction-showcase/timeline";
-import { SceneKind } from "@/components/landing/interaction-showcase/types";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Pause, Play, RotateCcw } from "lucide-react";
+import { ChatMessage } from "@/components/chat/chatMessage";
+import { newsreader } from "@/components/landing/fonts";
+import { approval, approved, chapters, denied, prompt } from "./releaseReview";
+import styles from "./tour.module.css";
 
-export function InteractionShowcase() {
-  const prefersReducedMotion = useReducedMotion() ?? false;
-  const showcaseRef = useRef<HTMLDivElement>(null);
-  const showcaseWidth = useShowcaseWidth(showcaseRef);
-  const viewport = useViewportBounds();
-  const device = getDeviceKind(showcaseWidth, viewport.width, viewport.height);
-  const tabletLandscape = viewport.width > viewport.height && viewport.height < 560;
-  const { timeline, selectScene } = useInteractionTimeline(prefersReducedMotion);
-  const { cycle, scene, step, sceneElapsed } = timeline;
-  const sceneKey = prefersReducedMotion ? scene : `${cycle}-${scene}`;
-  const sceneContent: Record<SceneKind, ReactNode> = {
-    [SceneKind.WebSearch]: (
-      <WebSearchScene
-        device={device}
-        step={step}
-        sceneElapsed={sceneElapsed}
-        prefersReducedMotion={prefersReducedMotion}
-      />
-    ),
-    [SceneKind.Orchestration]: (
-      <OrchestrationScene
-        step={step}
-        sceneElapsed={sceneElapsed}
-        prefersReducedMotion={prefersReducedMotion}
-      />
-    ),
-    [SceneKind.DeepResearch]: (
-      <DeepResearchScene
-        step={step}
-        sceneElapsed={sceneElapsed}
-        prefersReducedMotion={prefersReducedMotion}
-      />
-    ),
-  };
+const motionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotion(update: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+
+function ChapterTrack({ index, frame, onAdvance }: {
+  index: number;
+  frame: number | null;
+  onAdvance: () => void;
+}) {
+  return (
+    <span className={styles.track} aria-hidden="true">
+      {chapters[index].frames.map(({ duration }, step) => (
+        <span key={step} style={{ flexGrow: duration }}>
+          {step === frame ? (
+            <span className={styles.progress} style={{ animationDuration: `${duration}ms` }} onAnimationEnd={onAdvance} />
+          ) : frame !== null && step < frame && <span className="block h-full bg-current" />}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+interface TranscriptProps {
+  chapter: number;
+  frame: number;
+  reduced: boolean;
+  decision: boolean | null;
+  onDecision: (approved: boolean) => void;
+  onInspect: () => void;
+}
+
+function Transcript({ chapter, frame, reduced, decision, onDecision, onInspect }: TranscriptProps) {
+  const transcript = useRef<HTMLDivElement>(null);
+  const { frames, snapshot } = chapters[chapter];
+  const reviewing = frames.length === 0;
+  const message = reduced || reviewing ? snapshot : frames[frame].message;
+
+  useEffect(() => {
+    const pane = transcript.current;
+    if (!pane) return;
+    pane.scrollTo({
+      top: frame || chapter ? pane.scrollHeight : 0,
+      behavior: reduced ? "instant" : "smooth",
+    });
+  }, [chapter, frame, decision, reduced]);
+
+  function pauseForInspection(event: React.SyntheticEvent) {
+    if (!reviewing && event.target instanceof Element && event.target.closest("button")) onInspect();
+  }
 
   return (
-    <LazyMotion features={domAnimation}>
-      <div ref={showcaseRef} className="relative mx-auto w-full max-w-[700px]">
-        <DeviceShell
-          device={device}
-          tabletLandscape={tabletLandscape}
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div
-              key={sceneKey}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, x: -18, filter: "blur(6px)" }}
-              transition={prefersReducedMotion ? { duration: 0 } : SCENE_TRANSITION}
-              className="flex min-h-0 flex-1 flex-col"
-            >
-              {sceneContent[scene]}
-            </m.div>
-          </AnimatePresence>
-        </DeviceShell>
-        <div className="mt-5 flex items-center justify-center gap-1.5" aria-label="Showcase scenes">
-          {SCENE_ORDER.map((kind, index) => (
+    <div
+      ref={transcript}
+      className={styles.transcript}
+      onClickCapture={pauseForInspection}
+      onKeyDownCapture={(event) => {
+        if (event.key === "Enter" || event.key === " ") pauseForInspection(event);
+      }}
+    >
+      <ChatMessage message={prompt} isSharePage />
+      <ChatMessage message={message} isSharePage />
+      {reviewing && (
+        <ChatMessage
+          isSharePage
+          message={decision === null ? approval : decision ? approved : denied}
+          onHumanInTheLoopDecision={onDecision}
+        />
+      )}
+    </div>
+  );
+}
+
+export function InteractionShowcase() {
+  const reduced = useSyncExternalStore(
+    subscribeToMotion,
+    () => window.matchMedia(motionQuery).matches,
+    () => true,
+  );
+  const [chapter, setChapter] = useState(0);
+  const [frame, setFrame] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [decision, setDecision] = useState<boolean | null>(null);
+  const { frames } = chapters[chapter];
+  const reviewing = frames.length === 0;
+  const Control = reviewing ? RotateCcw : paused ? Play : Pause;
+  const controlLabel = reviewing ? "Replay demo" : paused ? "Resume demo" : "Pause demo";
+
+  function jump(index: number) {
+    setPaused(false);
+    setDecision(null);
+    setChapter(index);
+    setFrame(0);
+  }
+
+  function advance() {
+    if (frame + 1 < frames.length) setFrame((current) => current + 1);
+    else jump(chapter + 1);
+  }
+
+  return (
+    <div className={styles.tour} data-paused={paused}>
+      <Transcript
+        chapter={chapter}
+        frame={frame}
+        reduced={reduced}
+        decision={decision}
+        onDecision={setDecision}
+        onInspect={() => setPaused(true)}
+      />
+      <div className={styles.guide}>
+        <h3 className={`${newsreader.className} ${styles.title}`}>The v2.4 release review</h3>
+        <fieldset aria-label="Demo playback" className={styles.controls}>
+          {chapters.map(({ name, label, detail }, index) => (
             <button
-              key={kind}
               type="button"
-              onClick={() => selectScene(index)}
-              aria-label={SCENE_LABELS[kind]}
-              aria-current={scene === kind}
-              className="group flex size-7 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              key={name}
+              className={styles.chapter}
+              aria-current={chapter === index ? "step" : undefined}
+              onClick={() => jump(index)}
             >
-              <span
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  scene === kind
-                    ? "w-5 bg-foreground/70"
-                    : "w-1.5 bg-foreground/25 group-hover:bg-foreground/40"
-                }`}
-              />
+              <span className={styles.number} aria-hidden="true">
+                {index < chapter || decision !== null ? <Check size={14} /> : `0${index + 1}`}
+              </span>
+              <span className={styles.longLabel}>{label}</span>
+              <span className={styles.shortLabel}>{name}</span>
+              <span className={styles.detail}>{detail}</span>
+              <ChapterTrack index={index} frame={index === chapter && !reduced ? frame : null} onAdvance={advance} />
             </button>
           ))}
-        </div>
+          {(!reduced || reviewing) && (
+            <button
+              type="button"
+              className={styles.playback}
+              aria-label={controlLabel}
+              onClick={() => reviewing ? jump(0) : setPaused((current) => !current)}
+            >
+              <Control size={15} fill={reviewing ? "none" : "currentColor"} />
+              <span className={styles.longLabel}>{controlLabel}</span>
+            </button>
+          )}
+        </fieldset>
+        <output className={styles.hint}>
+          {decision !== null ? "Demo complete. No real message was sent." : reviewing
+            ? "Try either choice. Nothing goes to Slack."
+            : "Sample data. Open a tool call for details."}
+        </output>
       </div>
-    </LazyMotion>
+    </div>
   );
 }

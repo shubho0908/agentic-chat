@@ -1,204 +1,213 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
-import type { Variants } from "framer-motion";
-import { Network, Search, Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowDown, ArrowRight, ArrowUpRight, Play, Plus } from "lucide-react";
+import { AuthModal } from "@/components/authModal";
+import {
+  GitHubIcon,
+  GmailIcon,
+  GoogleDriveIcon,
+  LinearIcon,
+  NotionIcon,
+  SlackIcon,
+} from "@/components/chat/connectorIcons";
+import { dmSans, newsreader } from "@/components/landing/fonts";
+import { Landscape, Wordmark } from "@/components/landing/landscape";
+import { releaseNote } from "@/components/landing/releaseNote";
+import styles from "@/components/landing/landscape.module.css";
 import { LegalLinks } from "@/components/legalLinks";
 import Logo from "@/components/logo";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { siteConfig } from "@/lib/seo";
 
-interface LandingPageProps {
-  onAuthRequired: () => void;
-  currentYear: number;
-}
-
-const container: Variants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.15,
-      delayChildren: 0.2,
-    },
-  },
-};
+const display = `${newsreader.className} font-normal tracking-[-0.04em]`;
 
 const InteractionShowcase = dynamic(
-  () =>
-    import("@/components/landing/interaction-showcase/interactionShowcase").then(
-      (module) => module.InteractionShowcase,
-    ),
-  {
-    ssr: false,
-    loading: () => <LandingShowcaseFallback />,
-  },
+  () => import("@/components/landing/interaction-showcase/interactionShowcase")
+    .then((module) => module.InteractionShowcase),
+  { loading: () => <output className="grid flex-1 place-items-center text-sm text-muted-foreground">Opening sample conversation&hellip;</output> },
 );
 
-function LandingShowcaseFallback() {
+const integrations = [
+  { name: "Gmail", Icon: GmailIcon },
+  { name: "Slack", Icon: SlackIcon },
+  { name: "Drive", Icon: GoogleDriveIcon },
+  { name: "GitHub", Icon: GitHubIcon },
+  { name: "Notion", Icon: NotionIcon },
+  { name: "Linear", Icon: LinearIcon },
+];
+
+const questions = [
+  {
+    question: "What do I need to get started?",
+    answer: "Sign in with Google and add your OpenAI API key. OpenAI bills usage to your own account. You can replace or remove your key later.",
+  },
+  {
+    question: "How does deep research work?",
+    answer: "Agents break your question into smaller searches, investigate them in parallel and compare their findings. The report links back to the sources so you can check the evidence.",
+  },
+  {
+    question: "Which files can I bring into a chat?",
+    answer: "Attach up to five files per message, including PDFs, Word documents, spreadsheets, CSVs, text files and images. Ask about a single passage or compare several files.",
+  },
+  {
+    question: "Do I have to connect my apps?",
+    answer: "No. You can search the web, read files and chat without connecting any apps. Connect individual accounts when you want agents to work with them.",
+  },
+];
+
+function Demo({ inline = false }: { inline?: boolean }) {
   return (
-    <div
-      aria-hidden="true"
-      className="aspect-[70.6/146.6] w-full rounded-[2.6rem] border border-border/30 bg-muted/10 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:aspect-[178.5/247.6] sm:rounded-[2.1rem] lg:aspect-[27/16] lg:rounded-t-xl lg:rounded-b-none lg:border-b-0"
-    />
+    <Dialog>
+      <DialogTrigger className={inline ? styles.demoLink : styles.secondary}>
+        <Play aria-hidden="true" size={15} fill="currentColor" />
+        {inline ? "Walk through the release" : "Watch demo"}
+      </DialogTrigger>
+      <DialogContent
+        variant="bare"
+        aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          // The first focusable child is a tool accordion, not the start of the conversation.
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true });
+        }}
+        className={`${dmSans.className} ${styles.page} ${styles.demo} flex h-[94dvh] w-[min(96vw,63rem)] max-w-none flex-col overflow-hidden rounded-2xl shadow-2xl focus:outline-none sm:h-[min(92dvh,41rem)] sm:rounded-3xl`}
+      >
+        <DialogTitle className="flex min-h-16 shrink-0 items-center gap-2.5 border-b border-border px-4 pr-14 text-base tracking-tight sm:min-h-[4.25rem] sm:px-7">
+          <span aria-hidden="true"><Logo size={26} /></span>
+          Agentic Chat
+          <span className="ml-1 border-l border-border pl-3 text-xs font-normal text-muted-foreground sm:text-sm"><span className="max-[360px]:hidden">Interactive </span>Demo</span>
+        </DialogTitle>
+        <InteractionShowcase />
+      </DialogContent>
+    </Dialog>
   );
 }
 
-export function LandingPage({ onAuthRequired, currentYear }: LandingPageProps) {
-  const prefersReducedMotion = useReducedMotion() ?? false;
+interface LandingPageProps {
+  currentYear: number;
+}
 
-  const transitionOption = prefersReducedMotion
-    ? { duration: 0 }
-    : { duration: 1.2, ease: [0.16, 1, 0.3, 1] as const };
-
-  const item: Variants = {
-    hidden: { opacity: 0, y: 30 },
-    show: { opacity: 1, y: 0, transition: transitionOption },
-  };
+export function LandingPage({ currentYear }: LandingPageProps) {
+  const start = (
+    <AuthModal>
+      <button type="button" className={styles.primary}>
+        Start chatting <ArrowRight size={18} aria-hidden="true" />
+      </button>
+    </AuthModal>
+  );
 
   return (
-    <LazyMotion features={domAnimation}>
-      <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip bg-background font-sans selection:bg-foreground selection:text-background">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[42rem] bg-[radial-gradient(circle_at_top,rgba(120,140,180,0.18),transparent_58%)] dark:bg-[radial-gradient(circle_at_top,rgba(140,158,191,0.16),transparent_52%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[16rem] z-0 h-[28rem] bg-[linear-gradient(180deg,transparent,rgba(15,23,42,0.03),transparent)] dark:bg-[linear-gradient(180deg,transparent,rgba(255,255,255,0.03),transparent)]"
-        />
-        <m.header
-          initial={prefersReducedMotion ? false : { opacity: 0, y: -18, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={
-            prefersReducedMotion
-              ? { duration: 0 }
-              : { duration: 0.95, delay: 0.08, ease: [0.16, 1, 0.3, 1] }
-          }
-          className="fixed inset-x-0 top-2.5 z-50 px-2.5 sm:top-4 sm:px-4 lg:top-6"
-        >
-          <div className="mx-auto flex h-12 max-w-6xl items-center justify-between rounded-full border-b border-border/40 bg-background/45 px-3.5 shadow-sm backdrop-blur-2xl dark:border-white/[0.1] dark:bg-[linear-gradient(180deg,rgba(28,30,36,0.42),rgba(12,14,18,0.28))] dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)] sm:h-14 sm:px-5 md:h-16 md:px-6">
-            <div className="text-sm font-medium tracking-tight dark:text-white/[0.96] sm:text-base md:text-lg">Agentic Chat</div>
-            <div className="flex items-center gap-2.5 sm:gap-4 md:gap-6">
-              <a href="https://github.com/shubho0908/agentic-chat" target="_blank" rel="noreferrer" className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground dark:text-white/[0.62] dark:hover:text-white sm:block">
-                GitHub
-              </a>
-              <Button
-                onClick={onAuthRequired}
-                className="h-[2.125rem] rounded-full bg-foreground px-4 text-sm font-medium text-background transition-transform hover:scale-[1.02] active:scale-[0.98] sm:h-9 sm:px-5 md:px-6"
-              >
-                Sign In
-              </Button>
+    <div className={`${dmSans.className} ${styles.page}`}>
+      <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-[5%] py-4 text-[15px] font-medium sm:py-6">
+        <Wordmark />
+        <nav aria-label="Main" className="absolute left-1/2 hidden -translate-x-1/2 gap-9 lg:flex">
+          <a className="py-3 underline-offset-4 hover:underline" href="#capabilities">How it works</a>
+          <a className="py-3 underline-offset-4 hover:underline" href="#integrations">Integrations</a>
+          <a className="py-3 underline-offset-4 hover:underline" href="#faq">FAQ</a>
+        </nav>
+        <div className="flex items-center gap-2 sm:gap-7">
+          <a href={siteConfig.githubUrl} target="_blank" rel="noreferrer" className="flex min-h-11 min-w-11 items-center justify-center gap-2 underline-offset-4 hover:underline" aria-label="GitHub">
+            <GitHubIcon className="size-5" aria-hidden="true" />
+            <span className="hidden sm:inline">GitHub</span>
+            <ArrowUpRight aria-hidden="true" size={14} className="-ml-1 hidden sm:inline" />
+          </a>
+          <AuthModal>
+            <button type="button" className="min-h-11 rounded-full border border-current/30 px-4 transition-colors hover:bg-white/40 sm:px-6">
+              Sign in
+            </button>
+          </AuthModal>
+        </div>
+      </header>
+
+      <main>
+        <section className={styles.hero} aria-labelledby="landing-title">
+          <Landscape />
+          <div className={styles.intro}>
+            <h1 id="landing-title" className={`${display} ${styles.title}`}>Agentic Chat</h1>
+            <p className="max-w-[28em] text-balance text-[clamp(1.05rem,1.55vw,1.375rem)] leading-[1.45] tracking-[-0.025em] text-[#263d56]">
+              AI agents that search the web, read your files, and work across your apps in one conversation.
+            </p>
+            <div className={styles.actions}>
+              {start}
+              <Demo />
             </div>
           </div>
-        </m.header>
+          <a href="#capabilities" className="group absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 py-2 text-sm font-medium text-white">
+            Explore
+            <ArrowDown size={18} aria-hidden="true" className="transition-transform group-hover:translate-y-1" />
+          </a>
+        </section>
 
-        <main className="relative z-10 flex-1 px-4 pb-[clamp(3.5rem,8vw,6rem)] pt-[7.25rem] sm:px-6 sm:pt-[clamp(7.5rem,13vw,13rem)] md:px-10 lg:px-12">
-          <div className="mx-auto max-w-[1400px]">
-            <div className="flex flex-col items-center justify-between gap-[clamp(2.75rem,6vw,5rem)] lg:flex-row lg:items-center lg:gap-10 xl:gap-16">
-              <m.div
-                variants={container}
-                initial="hidden"
-                animate="show"
-                className="flex max-w-[42rem] flex-col items-center text-center lg:max-w-[36rem] lg:items-start lg:text-left xl:max-w-[42rem]"
-              >
-                <m.h1
-                  variants={item}
-                  className="max-w-[12ch] text-balance font-[family-name:var(--font-newsreader)] text-[clamp(2.75rem,10vw,4.5rem)] font-normal leading-[0.98] tracking-tight"
-                >
-                  Intelligence, <br />
-                  <span className="italic text-muted-foreground">with context</span>
-                </m.h1>
-
-                <m.p
-                  variants={item}
-                  className="mt-5 max-w-[34rem] text-balance text-[clamp(1rem,2.4vw,1.32rem)] leading-[clamp(1.75rem,3vw,2.15rem)] text-foreground/78 sm:mt-7 lg:mt-8"
-                >
-                                    Ask once. Agents search the web, split the work, and run tools in parallel. The thread stays in view. The key stays yours.
-                </m.p>
-
-                <m.div variants={item} className="mt-7 flex w-full flex-col items-center gap-3.5 sm:mt-9 sm:w-auto sm:flex-row sm:items-stretch lg:mt-10">
-                  <Button
-                    onClick={onAuthRequired}
-                    className="h-12 min-w-[12rem] rounded-full bg-foreground px-8 text-sm font-medium text-background transition-transform hover:scale-[1.02] active:scale-[0.98] sm:h-14 sm:min-w-0 sm:px-10 sm:text-base"
-                  >
-                    Start chatting
-                  </Button>
-                </m.div>
-              </m.div>
-
-              <div className="w-full max-w-[clamp(16.75rem,78vw,22rem)] shrink-0 sm:max-w-[28rem] md:max-w-[30rem] lg:w-[min(48vw,42rem)] lg:max-w-[42rem]">
-                <div className="relative flex w-full justify-center">
-                  <m.div
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 32 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0 }
-                        : { duration: 1.1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }
-                    }
-                    className="w-full"
-                  >
-                    <InteractionShowcase />
-                  </m.div>
+        <div className="mx-auto max-w-6xl px-6 sm:px-12">
+          <section id="capabilities" className="grid items-center gap-10 py-16 md:grid-cols-[0.9fr_1.1fr] md:gap-12 md:py-24 lg:gap-20 lg:py-28">
+            <div>
+              <p className="mb-5 text-sm font-semibold text-[#36577a]">How it works</p>
+              <h2 className={`${display} max-w-[11ch] text-[clamp(2.8rem,5vw,4.5rem)] leading-[1.02]`}>
+                What actually shipped?
+              </h2>
+              <p className="mt-5 max-w-[36ch] text-[1.0625rem] leading-relaxed text-[#40556b]">
+                Linear says single sign-on is done. The pull request is still open. Agentic Chat checks both against your release plan and drafts a Slack update for you to review.
+              </p>
+              <Demo inline />
+            </div>
+            <figure className={styles.release}>
+              <figcaption className="flex items-center gap-2.5 pb-5 text-lg font-semibold tracking-tight">
+                <GoogleDriveIcon className="size-5" aria-hidden="true" /> v2.4 release plan
+              </figcaption>
+              <dl className="divide-y divide-[#dfe5eb] border-y border-[#dfe5eb] text-sm sm:text-[15px]">
+                <div className="flex items-center justify-between gap-3 py-4">
+                  <dt className="flex items-center gap-2.5"><LinearIcon className="size-5" aria-hidden="true" /> APP-81 &middot; Single sign-on</dt>
+                  <dd className="font-medium text-[#246551]">Done</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-4">
+                  <dt className="flex items-center gap-2.5"><GitHubIcon className="size-5" aria-hidden="true" /> PR #496 &middot; Single sign-on</dt>
+                  <dd className="font-medium text-[#96500e]">Open</dd>
+                </div>
+              </dl>
+              <div className="mt-6 flex gap-3">
+                <SlackIcon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold">#releases <span className="ml-2 text-sm font-normal text-muted-foreground">Draft</span></p>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-[#40556b]">{releaseNote}</p>
                 </div>
               </div>
+            </figure>
+          </section>
+
+          <section id="integrations" className="border-y border-current/15 py-14 text-center sm:py-20">
+            <h2 className={`${display} text-4xl sm:text-5xl`}>Connect your tools</h2>
+            <ul className="mt-10 grid grid-cols-3 gap-y-8 sm:flex sm:justify-evenly">
+              {integrations.map(({ Icon, name }) => (
+                <li key={name} className="flex flex-col items-center gap-2 font-medium lg:flex-row lg:gap-3 lg:text-xl">
+                  <Icon className="size-7" aria-hidden="true" /> {name}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section id="faq" className="grid gap-8 py-20 md:grid-cols-[2fr_3fr] lg:py-28">
+            <h2 className={`${display} text-5xl sm:text-6xl`}>FAQ</h2>
+            <div>
+              {questions.map(({ question, answer }) => (
+                <details key={question} className="group border-b border-current/15">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-medium [&::-webkit-details-marker]:hidden">
+                    {question}
+                    <Plus aria-hidden="true" className="size-5 shrink-0 transition-transform group-open:rotate-45" />
+                  </summary>
+                  <p className="pb-6 pr-6 leading-relaxed text-muted-foreground">{answer}</p>
+                </details>
+              ))}
+              <div className="mt-10">{start}</div>
             </div>
+          </section>
+        </div>
+      </main>
 
-            <m.section
-              id="capabilities"
-              variants={container}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true, margin: "-100px" }}
-              className="mt-[clamp(4rem,9vw,8rem)] grid gap-4 border-t border-border/80 pt-[clamp(2.75rem,6vw,5rem)] sm:gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
-            >
-              <m.div variants={item} className="relative flex min-h-full flex-col items-start rounded-[1.75rem] border border-border/60 bg-muted/20 p-5 backdrop-blur-md transition-colors hover:border-border hover:bg-muted/40 dark:border-white/[0.12] dark:bg-muted/5 dark:hover:border-white/[0.22] dark:hover:bg-muted/10 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-gradient-to-b before:from-foreground/[0.05] before:to-transparent dark:before:from-white/[0.05] dark:before:to-transparent sm:p-7 lg:p-10">
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-b from-muted/80 to-muted/40 text-foreground/85 dark:from-white/[0.1] dark:to-white/[0.05] sm:mb-5">
-                  <Network className="h-[18px] w-[18px]" strokeWidth={1.75} />
-                </div>
-                <div className="mb-4 inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.14em] sm:mb-5 sm:text-xs">
-                  <span className="text-muted-foreground">Orchestration</span>
-                </div>
-                <h3 className="mb-3 text-balance font-[family-name:var(--font-newsreader)] text-[clamp(1.7rem,5vw,2rem)] font-medium tracking-tight sm:mb-4">Delegates like a team</h3>
-                <p className="text-[0.95rem] leading-7 text-foreground/70 sm:text-base sm:leading-relaxed">Breaks complex tasks into subtasks, routes each to the right agent, and assembles the result, without you managing the steps.</p>
-              </m.div>
-
-              <m.div variants={item} className="relative flex min-h-full flex-col items-start rounded-[1.75rem] border border-border/60 bg-muted/20 p-5 backdrop-blur-md transition-colors hover:border-border hover:bg-muted/40 dark:border-white/[0.12] dark:bg-muted/5 dark:hover:border-white/[0.22] dark:hover:bg-muted/10 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-gradient-to-b before:from-foreground/[0.05] before:to-transparent dark:before:from-white/[0.05] dark:before:to-transparent sm:p-7 lg:p-10">
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-b from-muted/80 to-muted/40 text-foreground/85 dark:from-white/[0.1] dark:to-white/[0.05] sm:mb-5">
-                  <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
-                </div>
-                <div className="mb-4 inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.14em] sm:mb-5 sm:text-xs">
-                  <span className="text-muted-foreground">Deep research</span>
-                </div>
-                <h3 className="mb-3 text-balance font-[family-name:var(--font-newsreader)] text-[clamp(1.7rem,5vw,2rem)] font-medium tracking-tight sm:mb-4">Plans before it searches</h3>
-                <p className="text-[0.95rem] leading-7 text-foreground/70 sm:text-base sm:leading-relaxed">Builds a research plan, collects sources across the web, cross-validates claims, then synthesizes a grounded answer.</p>
-              </m.div>
-
-              <m.div variants={item} className="relative flex min-h-full flex-col items-start rounded-[1.75rem] border border-border/60 bg-muted/20 p-5 backdrop-blur-md transition-colors hover:border-border hover:bg-muted/40 dark:border-white/[0.12] dark:bg-muted/5 dark:hover:border-white/[0.22] dark:hover:bg-muted/10 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-gradient-to-b before:from-foreground/[0.05] before:to-transparent dark:before:from-white/[0.05] dark:before:to-transparent sm:col-span-2 sm:p-7 lg:col-span-1 lg:p-10">
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-b from-muted/80 to-muted/40 text-foreground/85 dark:from-white/[0.1] dark:to-white/[0.05] sm:mb-5">
-                  <Zap className="h-[18px] w-[18px]" strokeWidth={1.75} />
-                </div>
-                <div className="mb-4 inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.14em] sm:mb-5 sm:text-xs">
-                  <span className="text-muted-foreground">Parallel tools</span>
-                </div>
-                <h3 className="mb-3 text-balance font-[family-name:var(--font-newsreader)] text-[clamp(1.7rem,5vw,2rem)] font-medium tracking-tight sm:mb-4">All tools at once</h3>
-                <p className="text-[0.95rem] leading-7 text-foreground/70 sm:text-base sm:leading-relaxed">Fires web search, code execution, document reading, and calculations simultaneously; results land together, not one at a time.</p>
-              </m.div>
-            </m.section>
-          </div>
-        </main>
-
-        <footer className="px-4 pb-8 pt-6 sm:px-6 sm:pb-12 sm:pt-8 md:px-10 lg:px-12">
-          <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-4 border-t border-border/80 pt-5 sm:flex-row sm:gap-6 sm:pt-8">
-            <div className="flex items-center gap-2 text-sm font-medium tracking-tight"><Logo size={20} className="shrink-0" /> Agentic Chat</div>
-            <div className="flex flex-col items-center gap-2 text-center sm:items-end sm:text-right">
-              <div className="text-xs text-muted-foreground">© {currentYear} All rights reserved.</div>
-              <LegalLinks className="text-[11px]" />
-            </div>
-          </div>
-        </footer>
-      </div>
-    </LazyMotion>
+      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-current/15 px-[5%] py-7 text-sm">
+        <span>&copy; {currentYear} Agentic Chat</span>
+        <LegalLinks className="[&_a]:py-3" />
+      </footer>
+    </div>
   );
 }

@@ -107,7 +107,7 @@ export default function RootLayout({
             <Toaster position="bottom-right" richColors />
           </ThemeProvider>
         </QueryProvider>
-        <Analytics />
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );

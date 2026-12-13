@@ -158,15 +158,7 @@ export function HomeContent({ currentYear }: HomeContentProps) {
 
   if (!hasMessages) {
     if (!isPending && !session) {
-      return (
-        <>
-          <LandingPage
-            currentYear={currentYear}
-            onAuthRequired={() => setShowAuthModal(true)}
-          />
-          <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} />
-        </>
-      );
+      return <LandingPage currentYear={currentYear} />;
     }
 
     return (

@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Suspense } from "react";
-import { Loader } from "lucide-react";
-import { LandingEntry } from "@/components/landingEntry";
+import { getSessionCookie } from "better-auth/cookies";
+import { HomeEntry } from "@/components/homeEntry";
 import { JsonLd } from "@/components/seo/jsonLd";
-import { HomeContent } from "@/components/homeContent";
-import { AuthLoadingGate } from "@/components/chat/authLoadingGate";
 import { auth } from "@/lib/auth";
 import {
   absoluteUrl,
@@ -65,44 +62,23 @@ const homeStructuredData = [
   },
 ];
 
-async function SessionGate({ currentYear }: { currentYear: number }) {
+export default async function Home() {
+  const currentYear = new Date().getFullYear();
   let session = null;
 
   try {
-    session = await auth.api.getSession({ headers: await headers() });
+    const requestHeaders = await headers();
+    if (getSessionCookie(requestHeaders)) {
+      session = await auth.api.getSession({ headers: requestHeaders });
+    }
   } catch {
     session = null;
   }
 
-  return session?.user ? (
-    <HomeContent currentYear={currentYear} />
-  ) : (
-    <LandingEntry currentYear={currentYear} />
-  );
-}
-
-export default function Home() {
-  const currentYear = new Date().getFullYear();
-
   return (
     <>
       <JsonLd data={homeStructuredData} />
-      <Suspense
-        fallback={
-          <AuthLoadingGate
-            spinner={
-              <div className="flex h-screen items-center justify-center">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Loader className="size-5 animate-spin" />
-                  <span>Loading…</span>
-                </div>
-              </div>
-            }
-          />
-        }
-      >
-        <SessionGate currentYear={currentYear} />
-      </Suspense>
+      <HomeEntry signedIn={!!session?.user} currentYear={currentYear} />
     </>
   );
 }

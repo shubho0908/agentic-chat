@@ -45,7 +45,7 @@ export default function PrivacyPage() {
       />
       <LegalRouteShell>
         <LegalDocument
-          eyebrow="Legal"
+          current="privacy"
           title={PAGE_TITLE}
           subtitle="This policy explains what data Agentic Chat collects, how it is used, and the choices you have around your information."
           lastUpdated={LAST_UPDATED}
