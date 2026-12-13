@@ -13,7 +13,7 @@ import {
 } from "@/lib/tools/composio/config";
 import { createDeepResearchTool } from "./sub-agents";
 import { MAX_TOOLS } from "./constants";
-import { DEFAULT_MODEL, type ReasoningEffortLevel } from "@/constants/openai-models";
+import { getDefaultModelId, type ReasoningEffortLevel } from "@/constants/openai-models";
 import { logger } from "@/lib/logger";
 import { ToolName } from "@/lib/tools/constants";
 import { RoutingDecision } from "@/types/chat";
@@ -519,7 +519,7 @@ export async function getToolsForRequest(
     baseTools.push(
       createDeepResearchTool(
         options.apiKey,
-        options.model ?? DEFAULT_MODEL,
+        options.model ?? getDefaultModelId(),
         userId,
         options.reasoningEffort,
       ),

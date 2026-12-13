@@ -21,7 +21,7 @@ import { mentionsFileName } from "./chat/fileNameReferences";
 import { logger } from "@/lib/logger";
 import { safeFetch } from "@/lib/network/safeFetch";
 import { isTrustedAttachmentUrl } from "@/lib/network/ssrf";
-import { OPENAI_MODELS } from "@/constants/openai-models";
+import { getCheapestModelId, getDefaultModelId } from "@/constants/openai-models";
 import { truncateTextToTokenLimit } from "@/lib/utils/tokenCounter";
 
 const INLINE_ATTACHMENT_MAX_BYTES = 512 * 1024;
@@ -360,7 +360,7 @@ export async function routeContext(
   const fileReference = bareFileFollowUp || directFileReference || /\b(?:files?|attachments?|docs?|documents?|pdfs?|images?|pictures?|photos?|screenshots?|snippets?|uploaded|attached|earlier|previous|prior|pasted)\b/i.test(textQuery) ||
     /(?:^|\s)[^\s/]+\.[a-z][a-z0-9]{0,15}(?=$|[\s,;:!?])/iu.test(textQuery);
   const semanticDecision = options?.decideResources ?? (options?.apiKey
-    ? (input: Parameters<DecideResources>[0]) => decideConversationResources(options.apiKey!, options.model || "gpt-6-luna", input)
+    ? (input: Parameters<DecideResources>[0]) => decideConversationResources(options.apiKey!, options.model || getCheapestModelId(), input)
     : undefined);
   const recentTurns = messages.slice(-8).map((message) =>
     JSON.stringify({ role: message.role, text: extractTextFromMessage(message.content).slice(0, 500),
@@ -616,7 +616,7 @@ export async function routeContext(
         : RoutingDecision.DocumentsOnly;
       return { context: "", metadata, unresolved: unresolvedAttachmentRoute("retrieval-unavailable") };
     }
-    const model = options?.model ?? OPENAI_MODELS[0].id;
+    const model = options?.model ?? getDefaultModelId();
     const contextBudget = Math.max(0, getContextBudgetTokens([
       ...messages, { role: MessageRole.USER, content: textQuery },
     ], model) - 2000);

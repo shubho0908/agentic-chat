@@ -93,3 +93,8 @@ test("builds share URLs against an explicit browser origin", () => {
     "https://preview.example.com/share/abc123",
   );
 });
+
+test("keeps the shared-link title and description within preview limits", () => {
+  assert.ok(siteConfig.defaultTitle.length <= 60);
+  assert.ok(siteConfig.description.length <= 155);
+});

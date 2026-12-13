@@ -1,106 +1,67 @@
 <div align="center">
-  <img src="public/logo.png" alt="Agentic Chat" width="80" />
+  <img src="public/logo.png" width="80" alt="Agentic Chat app icon">
+
   <h1>Agentic Chat</h1>
-  <p>Multi-modal AI chat platform with intelligent routing, RAG-powered document intelligence, and tool integrations.</p>
+
+  <p><strong>One conversation for your research, files, and apps.</strong></p>
 
   <p>
-    <a href="./SETUP.md"><strong>Setup Guide</strong></a> ·
-    <a href="./docs/FEATURES.md"><strong>Features</strong></a>
+    <a href="https://agentic.pragnyaa.in">Open Agentic Chat</a> ·
+    <a href="./SETUP.md">Setup guide</a> ·
+    <a href="./docs/FEATURES.md">Features</a>
   </p>
 
-  <br />
+  <img src=".github/readme/hero.webp" alt="Agentic Chat landing page over a blue mountain landscape, with Start chatting and Watch demo buttons">
 </div>
 
----
+Agentic Chat is an AI workspace where agents search the web, read your files, and work across your apps in one conversation. You bring your own OpenAI API key, which is stored encrypted and only used from the server.
 
-## Features
+Ask a question and the request is routed to the context it needs: memory, documents, vision, web pages, or tools. Watch the answer stream in along with the thinking and tool activity behind it, answer clarifying questions in place, and approve sensitive actions before they run. When the answer is ready, branch from an earlier message, export the conversation, or share it with a public link.
 
-**Intelligent Routing & Context**
-- Dynamic query classification routes to optimal context mode (memory, documents, vision, hybrid, tools, URL content)
-- Semantic caching via pgvector reduces redundant LLM calls
-- Jev checkpoints can observe or gate planner, tool routing, cache, retrieval, and HITL decisions
-- Cross-conversation memory retention (mem0)
-- Message versioning with tree-based branching
+Conversations are stored in PostgreSQL with pgvector, which also powers document retrieval and semantic caching. Memory carries useful context from one conversation to the next.
 
-**Multi-Model Support**
-- GPT-6 family (Astra, Sol, Luna) and GPT-5.6 family (up to 1.05M context)
-- Vision capabilities across all models
-- Extended thinking with configurable effort levels
+## Everything in one workspace
 
-**Document Intelligence (RAG)**
-- Supports PDF, DOCX, DOC, TXT, XLS, XLSX, CSV, and common image formats
-- Hybrid semantic and PostgreSQL lexical retrieval with reciprocal rank fusion (RRF)
-- Cohere reranking (rerank-v3.5), with a Jev A/B or active reranker path
-- Citation match percentages come only from bounded semantic or reranker scores; lexical-only evidence has no percentage
-- Optional Jev passage filtering evaluates relevance, usable evidence, contradictions, and prompt injection with a four-request concurrency limit
-- Batch processing up to 5 files per message
+- **Documents you can question.** Chat with PDF, Word, Excel, CSV, text, and image files, with citations.
+- **Web research.** Search the web, read linked pages, or hand a larger question to deep research.
+- **Your apps, connected.** Gmail, Calendar, Drive, Docs, Sheets, Slack, Notion, GitHub, and Linear through Composio.
+- **Control without friction.** Send, delete, share, and other sensitive actions wait for your approval.
+- **Memory that carries over.** Pick up context from earlier conversations.
+- **Artifacts with live preview.** Build HTML, React components, SVG, and Mermaid diagrams beside the chat.
+- **Room to try again.** Edit or regenerate a message and move between versions.
+- **Export and share.** Save as JSON, Markdown, or PDF, or publish a redacted public link.
 
-**Jev Decision Layer**
-- Phase 0: shared TypeSafe API client, typed questions and answers, deadlines, retry, response validation, circuit breaking, and fail-open fallbacks
-- Phase 1: planner shadow evaluation compares Jev decisions with the production planner without changing the route
-- Phase 2: tool-router shadow evaluation records routing comparisons and diagnoses failed tool rounds without changing execution
-- Phase 3: the RAG reranker supports deterministic A/B cohorts and an active Jev path, with Cohere fallback
-- Phase 4: the passage gate runs after reranking; shadow and A/B modes observe, while active mode filters passages
-- Phase 5: the cache gate can veto a semantic-cache hit in active mode, and HITL escalation can add review when the deterministic blocklist did not
-- Jev can add a HITL interrupt but cannot suppress one required by the deterministic dangerous-action blocklist
-- Redacted decision metadata is stored in `jev_decisions`; raw evaluation state is not stored there
-- Owner-only `GET /api/jev/stats` reports outcomes, fallback rate, and p50/p95 latency by checkpoint for a 1-90 day window
+## Get started
 
-**Tools**
-- **Web Search** — Real-time search via Exa with basic/advanced depth modes
-- **Web Scraping** — 3-tier extraction (Readability → Firecrawl → Jina Reader), SSRF-hardened
-- **Deep Research** — Sub-agent powered multi-step investigation and synthesis
-- **Human-in-the-Loop** — Decision cards, clarification requests, approval workflows
+### Web app
 
-**Composio Integrations**
-- Connect via OAuth 2.0 to Gmail, Google Calendar, Drive, Docs, Sheets, Slack, Notion, GitHub, and Linear
-- Intent-based routing automatically selects relevant toolkits
+Open [agentic.pragnyaa.in](https://agentic.pragnyaa.in), sign in with Google, and add your OpenAI API key.
 
-**Security**
-- Google OAuth via Better Auth
-- BYOK with AES-256-GCM encryption; server-side API proxy (no client-side key exposure)
-- Rate limiting (sliding window), SSRF protection (DNS pinning, private IP blocking)
-- Zod validation on all inputs
+### From source
 
-**Chat UX**
-- SSE streaming with abort support
-- File attachments, clipboard paste, drag-and-drop
-- Export to JSON, Markdown, or PDF
-- Public sharing with privacy redaction
-- Dark/light theme, LaTeX/KaTeX, Mermaid diagrams, syntax highlighting
+Agentic Chat requires Node.js 22 or newer, pnpm, and PostgreSQL with the `vector` and `pgcrypto` extensions.
 
----
+```sh
+git clone https://github.com/shubho0908/agentic-chat.git
+cd agentic-chat
+pnpm install
+cp .env.example .env
+```
 
-## Jev Configuration
+Fill in `.env` as described in the [setup guide](./SETUP.md), then create the database tables and start the app:
 
-Set `TYPESAFE_API_KEY` in deployment secrets to enable Jev calls. Each checkpoint has its own mode variable. Every checkpoint defaults to `off` when its variable is missing or invalid.
+```sh
+pnpm db:push
+pnpm dev
+```
 
-| Checkpoint | Environment variable | Implemented modes |
-|------------|----------------------|-------------------|
-| Planner | `JEV_PLANNER_MODE` | `off`, `shadow` |
-| Tool router | `JEV_TOOL_ROUTER_MODE` | `off`, `shadow` |
-| RAG reranker | `JEV_RERANK_MODE` | `off`, `ab`, `active` |
-| Passage gate | `JEV_PASSAGE_GATE_MODE` | `off`, `shadow`, `ab`, `active` |
-| Cache gate | `JEV_CACHE_GATE_MODE` | `off`, `shadow`, `ab`, `active` |
-| HITL escalation | `JEV_HITL_ESCALATION_MODE` | `off`, `shadow`, `ab`, `active` |
+## Supported models
 
-The shared mode parser accepts `off`, `shadow`, `ab`, and `active`. A checkpoint only changes production behavior in the modes listed above. Shadow and A/B gate modes record decisions without filtering. Provider errors fail open. The RAG reranker falls back to Cohere when a Jev request fails.
+The model picker is built at runtime, so new OpenAI releases appear without a code change. It offers the newest model of each GPT tier your API key can call, with limits, prices and reasoning levels from [models.dev](https://models.dev). Tiers with no release in six months drop off.
 
-Use `GET /api/jev/stats?days=30` for all checkpoints or add `&checkpoint=planner` to filter the report. The endpoint requires a signed-in user whose email matches `JEV_STATS_ALLOWED_EMAIL`; any other user gets 403, and if the variable is unset or blank every request gets 403. Responses are reused in memory for `JEV_STATS_CACHE_TTL_SECONDS` (default 30, max 300, 0 always reads fresh). `days` defaults to 30 and is capped at 90.
+## Documentation
 
----
-
-## Tech Stack
-
-| Layer | Technologies |
-|-------|-------------|
-| Frontend | Next.js 16, React 19, TanStack Query/Virtual, Tailwind CSS 4, Radix UI, Framer Motion |
-| Backend | PostgreSQL (pgvector, pgcrypto), Prisma v6, Better Auth, UploadThing, Zod v4 |
-| AI/ML | OpenAI SDK v6, LangChain, LangGraph, LangSmith, Cohere, Exa, Composio, mem0, tiktoken |
-| Documents | pdf-parse, mammoth, word-extractor, xlsx, @react-pdf/renderer |
-
----
-
-## Getting Started
-
-See the [Setup Guide](./SETUP.md) for installation, environment configuration, and database setup.
+- [Setup guide](./SETUP.md)
+- [Features](./docs/FEATURES.md)
+- [Jev decision layer](./docs/JEV.md)
+- [RAG quality](./docs/rag/QUALITY.md)

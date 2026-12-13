@@ -2,7 +2,7 @@ import type { Message } from '@/lib/schemas/chat';
 import { MessageRole } from '@/lib/schemas/chat';
 import { truncateTextToTokenLimit, calculateTokenUsage } from '@/lib/utils/tokenCounter';
 import { getResponseTokenReserve } from '@/lib/modelPolicy';
-import { OPENAI_MODELS } from '@/constants/openai-models';
+import { getModelById } from '@/constants/openai-models';
 
 const FALLBACK_CONTEXT_CHAR_LIMIT = 12000;
 const RAG_CONTEXT_RATIO = 0.3;
@@ -10,7 +10,7 @@ const MAX_RAG_CONTEXT_TOKENS = 32000;
 const MIN_RAG_CONTEXT_TOKENS = 2000;
 
 export function getContextBudgetTokens(messages: Message[], model: string): number {
-  const contextWindow = OPENAI_MODELS.find(m => m.id === model)?.contextWindow ?? 128000;
+  const contextWindow = getModelById(model)?.contextWindow ?? 128000;
   const tokenUsage = calculateTokenUsage(messages, model);
   const responseReserve = getResponseTokenReserve(model);
   const available = contextWindow - tokenUsage.used - responseReserve;

@@ -47,13 +47,12 @@ const IMAGE_TOKEN_PRICING_BY_MODEL: ImageTokenPricing[] = [
 ];
 
 /**
- * Patch-budget families (32px×32px patches × multiplier). Covers the current
- * catalog (GPT-6 Astra/Sol/Luna, GPT-5.6 Sol/Terra/Luna) plus other documented
- * patch families so they never borrow a tile rate.
+ * Patch-budget families (32px×32px patches × multiplier). Covers GPT-6 and
+ * later plus other documented patch families so they never borrow a tile rate.
  * Source: https://developers.openai.com/api/docs/guides/images-vision
  */
 const PATCH_IMAGE_PRICING_BY_MODEL: PatchImagePricing[] = [
-  { pattern: /^gpt-6(?:[.-]|$)/i, multiplier: 1.2, patchBudget: 2500 },
+  { pattern: /^gpt-(?:[6-9]|\d{2,})(?:[.-]|$)/i, multiplier: 1.2, patchBudget: 2500 },
   // Any gpt-5.x point release beyond 5.1 (5.2, 5.4, 5.5, 5.6, future 5.x).
   { pattern: /^gpt-5\.(?:[2-9]|\d{2,})(?:[.-]|$)/i, multiplier: 1.2, patchBudget: 2500 },
   { pattern: /^gpt-5(?:-mini|-nano)(?:[.-]|$)/i, multiplier: 1.2, patchBudget: 2500 },

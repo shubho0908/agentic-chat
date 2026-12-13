@@ -1,3 +1,4 @@
+import { ensureModelCatalog } from "@/lib/modelCatalog";
 import { attachHistoricalImagesToModelTurn } from "@/lib/chat/modelResourceImages";
 import { NextRequest } from "next/server";
 import { headers } from "next/headers";
@@ -254,6 +255,10 @@ export async function POST(request: NextRequest) {
         undefined,
         HTTP_STATUS.BAD_REQUEST,
       );
+    }
+    const models = await ensureModelCatalog({ getApiKey: async () => apiKey });
+    if (models.length === 0) {
+      return errorResponse(API_ERROR_MESSAGES.MODELS_UNAVAILABLE, undefined, HTTP_STATUS.SERVICE_UNAVAILABLE);
     }
     const validatedModel = validateRequestedModel(model.trim());
     if (!validatedModel) {

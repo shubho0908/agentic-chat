@@ -30,8 +30,8 @@ import {
   type ReasoningEffortMap,
 } from "@/lib/storage";
 import {
-  DEFAULT_MODEL,
   getDefaultReasoningEffort,
+  getSuccessorModelId,
   getSupportedReasoningEfforts,
   type ReasoningEffortLevel,
 } from "@/constants/openai-models";
@@ -81,11 +81,10 @@ type ChatInputUiAction =
     }
   | { type: "set-model"; model: string };
 
-const INITIAL_CHAT_INPUT_UI_STATE: ChatInputUiState = {
-  isSending: false,
-  effortByModel: {},
-  selectedModel: DEFAULT_MODEL,
-};
+function createInitialUiState(): ChatInputUiState {
+  // Empty until the device preference is read, so server and browser render alike.
+  return { isSending: false, effortByModel: {}, selectedModel: "" };
+}
 
 interface InputSnapshot {
   messageText: string;
@@ -135,9 +134,12 @@ export function useChatInputController({
 }: UseChatInputControllerProps) {
   const [uiState, dispatchUi] = useReducer(
     chatInputUiReducer,
-    INITIAL_CHAT_INPUT_UI_STATE,
+    undefined,
+    createInitialUiState,
   );
-  const { isSending, effortByModel, selectedModel } = uiState;
+  const { isSending, effortByModel } = uiState;
+  // Derived, so the label matches what is sent if the catalog changes mid-session.
+  const selectedModel = getSuccessorModelId(uiState.selectedModel);
   const storedEffort = effortByModel[selectedModel];
   const reasoningEffort = getSupportedReasoningEfforts(selectedModel).includes(
     storedEffort as ReasoningEffortLevel,
@@ -219,7 +221,7 @@ export function useChatInputController({
     dispatchUi({
       type: "hydrate",
       payload: {
-        selectedModel: getStoredModel() ?? DEFAULT_MODEL,
+        selectedModel: getStoredModel() ?? "",
         effortByModel: getStoredReasoningEffortMap(),
       },
     });

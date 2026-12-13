@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     default: siteConfig.defaultTitle,
     template: `%s | ${siteConfig.name}`,
   },
-  description: siteConfig.fullDescription,
+  description: siteConfig.description,
   keywords: Array.from(siteConfig.defaultKeywords),
   authors: [
     {

@@ -1,3 +1,4 @@
+import { ensureModelCatalog } from "@/lib/modelCatalog";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { headers } from "next/headers";
@@ -13,7 +14,7 @@ import { API_ERROR_MESSAGES, HTTP_STATUS } from "@/constants/errors";
 import { isValidConversationId, isValidMessageId } from "@/lib/validation";
 import { VALIDATION_LIMITS } from "@/constants/validation";
 import { calculateTokenUsage } from "@/lib/utils/tokenCounter";
-import { DEFAULT_MODEL } from "@/constants/openai-models";
+import { getDefaultModelId } from "@/constants/openai-models";
 import type { TokenUsage } from "@/types/chat";
 import type { Message } from "@/lib/schemas/chat";
 import { MessageRole } from "@/lib/schemas/chat";
@@ -228,7 +229,8 @@ export async function GET(
 
     let tokenUsage: TokenUsage | undefined;
     try {
-      const model = searchParams.get("model") ?? DEFAULT_MODEL;
+      await ensureModelCatalog();
+      const model = searchParams.get("model") ?? getDefaultModelId();
       tokenUsage = calculateTokenUsage(
         transformedMessages.map(toChatMessageForTokenUsage),
         model,

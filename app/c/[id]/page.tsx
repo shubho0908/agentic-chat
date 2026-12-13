@@ -1,4 +1,5 @@
 import { ChatPageClient } from "@/components/chat/chatPageClient";
+import { ModelCatalog } from "@/components/providers/modelCatalog";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -13,5 +14,9 @@ export default async function ChatPage({
 }) {
   const { id: conversationId } = await params;
 
-  return <ChatPageClient conversationId={conversationId} />;
+  return (
+    <ModelCatalog>
+      <ChatPageClient conversationId={conversationId} />
+    </ModelCatalog>
+  );
 }

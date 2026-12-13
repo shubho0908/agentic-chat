@@ -1,8 +1,10 @@
 import {
-  DEFAULT_MODEL,
   DEFAULT_REASONING_EFFORT,
-  OPENAI_MODELS,
+  getDefaultModelId,
   getDefaultReasoningEffort,
+  getPickerModels,
+  getSuccessorModelId,
+  parseModelId,
   isReasoningEffortSupported,
   isReasoningEffortLevel,
   type ReasoningEffortLevel,
@@ -14,8 +16,6 @@ const STORAGE_KEYS = {
   THINKING_ENABLED: 'agentic-chat-thinking-enabled',
   REASONING_EFFORT: 'agentic-chat-reasoning-effort',
 } as const;
-
-const VALID_OPENAI_MODELS = new Set(OPENAI_MODELS.map((model) => model.id));
 
 function isLocalStorageAvailable(): boolean {
   try {
@@ -40,28 +40,22 @@ export function saveModel(model: string): boolean {
   }
 }
 
+/**
+ * The model to send with. A stored choice that left the picker resolves to its
+ * successor without being overwritten, so it comes back if the model does.
+ */
 export function getModel(): string | null {
+  const fallback = getDefaultModelId() || null;
   if (!isLocalStorageAvailable()) {
-    return null;
+    return fallback;
   }
   try {
     const storedModel = localStorage.getItem(STORAGE_KEYS.OPENAI_MODEL);
-
-    if (!storedModel) {
-      return null;
-    }
-
-    if (!VALID_OPENAI_MODELS.has(storedModel)) {
-      localStorage.setItem(STORAGE_KEYS.OPENAI_MODEL, DEFAULT_MODEL);
-      return DEFAULT_MODEL;
-    }
-
-    return storedModel;
+    return storedModel ? getSuccessorModelId(storedModel) : fallback;
   } catch {
-    return null;
+    return fallback;
   }
 }
-
 
 export function clearUserStorage(): void {
   if (!isLocalStorageAvailable()) return;
@@ -76,47 +70,71 @@ export function clearUserStorage(): void {
 export type ReasoningEffortMap = Partial<Record<string, ReasoningEffortLevel>>;
 
 /**
- * Reasoning effort is stored per model: a JSON map of model id to effort.
- * One-time migrations: a legacy plain-string effort value, or the older
+ * Everything the user has saved, including models that are not listed right
+ * now. One-time migrations: a legacy plain-string effort value, or the older
  * Thinking toggle (ON), applies to every model.
  */
+function readSavedEfforts(): ReasoningEffortMap {
+  const stored = localStorage.getItem(STORAGE_KEYS.REASONING_EFFORT);
+  if (stored && !isReasoningEffortLevel(stored)) {
+    try {
+      const parsed: unknown = JSON.parse(stored);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return Object.fromEntries(
+          Object.entries(parsed).filter(([, value]) => isReasoningEffortLevel(value))
+        );
+      }
+    } catch {
+      // Unreadable value: fall through and migrate as if nothing was saved.
+    }
+  }
+
+  // Migrating against an empty catalog would throw the preference away.
+  if (getPickerModels().length === 0) return {};
+
+  const legacyThinking = localStorage.getItem(STORAGE_KEYS.THINKING_ENABLED);
+  const migrated: ReasoningEffortLevel = isReasoningEffortLevel(stored)
+    ? stored
+    : legacyThinking === 'true' ? 'high' : DEFAULT_REASONING_EFFORT;
+  const map: ReasoningEffortMap = Object.fromEntries(
+    getPickerModels()
+      .filter((m) => isReasoningEffortSupported(m.id, migrated))
+      .map((m) => [m.id, migrated])
+  );
+  localStorage.setItem(STORAGE_KEYS.REASONING_EFFORT, JSON.stringify(map));
+  localStorage.removeItem(STORAGE_KEYS.THINKING_ENABLED);
+  return map;
+}
+
+/** The effort an earlier model of the same tier was set to, newest first. */
+function inheritedEffort(saved: ReasoningEffortMap, modelId: string): ReasoningEffortLevel | undefined {
+  const target = parseModelId(modelId);
+  if (!target) return undefined;
+  const [previous] = Object.keys(saved)
+    .flatMap((id) => {
+      const parsed = parseModelId(id);
+      return parsed?.tier === target.tier && id !== modelId
+        ? [{ id, version: parsed.major * 1000 + parsed.minor }]
+        : [];
+    })
+    .filter(({ version }) => version < target.major * 1000 + target.minor)
+    .sort((a, b) => b.version - a.version);
+  return previous && saved[previous.id];
+}
+
+/** Reasoning effort per model, limited to what each listed model accepts. */
 export function getReasoningEffortMap(): ReasoningEffortMap {
   if (!isLocalStorageAvailable()) return {};
   try {
-    const stored = localStorage.getItem(STORAGE_KEYS.REASONING_EFFORT);
-    if (stored) {
-      if (isReasoningEffortLevel(stored)) {
-        const map: ReasoningEffortMap = Object.fromEntries(
-          OPENAI_MODELS.filter((m) => isReasoningEffortSupported(m.id, stored)).map(
-            (m) => [m.id, stored]
-          )
-        );
-        localStorage.setItem(STORAGE_KEYS.REASONING_EFFORT, JSON.stringify(map));
-        return map;
-      }
-      const parsed: unknown = JSON.parse(stored);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        const map: ReasoningEffortMap = {};
-        for (const [key, value] of Object.entries(parsed)) {
-          if (isReasoningEffortLevel(value) && isReasoningEffortSupported(key, value)) {
-            map[key] = value;
-          }
-        }
-        return map;
-      }
+    const saved = readSavedEfforts();
+    for (const { id } of getPickerModels()) {
+      saved[id] ??= inheritedEffort(saved, id);
     }
-
-    const legacyThinking = localStorage.getItem(STORAGE_KEYS.THINKING_ENABLED);
-    const migrated: ReasoningEffortLevel =
-      legacyThinking === 'true' ? 'high' : DEFAULT_REASONING_EFFORT;
-    const map: ReasoningEffortMap = Object.fromEntries(
-      OPENAI_MODELS.filter((m) => isReasoningEffortSupported(m.id, migrated)).map(
-        (m) => [m.id, migrated]
+    return Object.fromEntries(
+      Object.entries(saved).filter(
+        ([id, effort]) => effort && isReasoningEffortSupported(id, effort)
       )
     );
-    localStorage.setItem(STORAGE_KEYS.REASONING_EFFORT, JSON.stringify(map));
-    localStorage.removeItem(STORAGE_KEYS.THINKING_ENABLED);
-    return map;
   } catch {
     return {};
   }
@@ -136,7 +154,7 @@ export function setReasoningEffortForModel(
   if (!isLocalStorageAvailable()) return false;
   if (!isReasoningEffortSupported(model, effort)) return false;
   try {
-    const map = getReasoningEffortMap();
+    const map = readSavedEfforts();
     map[model] = effort;
     localStorage.setItem(STORAGE_KEYS.REASONING_EFFORT, JSON.stringify(map));
     localStorage.removeItem(STORAGE_KEYS.THINKING_ENABLED);
@@ -147,5 +165,5 @@ export function setReasoningEffortForModel(
 }
 
 export function getReasoningEffort(): ReasoningEffortLevel {
-  return getReasoningEffortForModel(getModel() ?? DEFAULT_MODEL);
+  return getReasoningEffortForModel(getModel() ?? getDefaultModelId());
 }

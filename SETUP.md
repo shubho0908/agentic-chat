@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 20+ and pnpm
+- Node.js 22+ and pnpm
 - PostgreSQL database with pgvector extension
 - Google OAuth credentials
 - OpenAI API key (users provide their own via BYOK)

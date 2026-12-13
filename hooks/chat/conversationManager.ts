@@ -21,7 +21,7 @@ import { DOCUMENT_FOCUSED_ASSISTANT_PROMPT } from "@/lib/prompts";
 import { orderConversationMessagesDesc } from "@/lib/conversationMessageOrder";
 import { saveUserMessage, saveAssistantMessage } from "./messageApi";
 import type { ConversationResult } from "@/types/chat";
-import { OPENAI_MODELS } from "@/constants/openai-models";
+import { getModelById } from "@/constants/openai-models";
 import {
   extractTextQuery,
   isReferentialQuery as isReferentialTextQuery,
@@ -199,9 +199,7 @@ function trimMessagesByApproximateTokenBudget(
   }>,
   model: string,
 ): Array<{ role: MessageRole; content: string | MessageContentPart[] }> {
-  const contextWindow =
-    OPENAI_MODELS.find((candidate) => candidate.id === model)?.contextWindow ??
-    128000;
+  const contextWindow = getModelById(model)?.contextWindow ?? 128000;
   const inputBudget = Math.max(4000, Math.floor(contextWindow * 0.8));
   const systemMessages = messages.filter(
     (message) => message.role === MessageRole.SYSTEM,

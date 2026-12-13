@@ -61,148 +61,95 @@ export function isReasoningEffortLevel(
   );
 }
 
-interface OpenAIModel {
+export interface OpenAIModel {
   id: string;
   name: string;
   description: string;
   contextWindow: number;
-  category: "reasoning" | "chat" | "legacy";
-  capabilities: ("text" | "vision" | "audio" | "video")[];
-  hasReasoning?: boolean;
-  /**
-   * Effort levels this model accepts, per the OpenAI model docs
-   * (https://developers.openai.com/api/docs/models/<id>). Values outside this
-   * set are rejected by the API with HTTP 400.
-   */
+  /** ISO date, used to retire tiers OpenAI has stopped releasing. */
+  releaseDate: string;
+  /** Effort levels this model accepts; other values are rejected with HTTP 400. */
   supportedReasoningEfforts: readonly ReasoningEffortLevel[];
-  /**
-   * OpenAI's own default effort for this model; used when the app default
-   * effort is not in this model's supported set (e.g. gpt-6-astra does not
-   * accept "none").
-   */
+  /** Used when the app default effort is not in the supported set. */
   defaultReasoningEffort: ReasoningEffortLevel;
   recommended?: boolean;
-  /**
-   * USD per 1M tokens. Source: https://developers.openai.com/api/docs/pricing
-   * Used to compute relative cost multipliers in the model selector.
-   */
+  /** USD per 1M tokens, used for relative cost multipliers in the selector. */
   pricing?: { input: number; output: number };
 }
 
-/**
- * GPT-6 Astra and GPT-6.1 Sol always run a reasoning pass: they reject
- * "none" and start at "low".
- * Sources: https://developers.openai.com/api/docs/models/gpt-6-astra,
- * https://developers.openai.com/api/docs/models/gpt-6.1-sol
- */
-const EFFORTS_WITHOUT_NONE: readonly ReasoningEffortLevel[] = [
-  "low",
-  "medium",
-  "high",
-  "xhigh",
-  "max",
-];
+/** The one product preference: which tier a new user starts on, when it exists. */
+const DEFAULT_TIER = "sol";
+/** A tier with no release in this long, relative to the newest model, is retired. */
+const TIER_RETIREMENT_DAYS = 180;
+const MODEL_ID_PATTERN = /^gpt-(\d+)(?:\.(\d+))?-([a-z]+)$/;
 
-/**
- * Chat models verified on 2026-10-11: GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol,
- * GPT-6 Luna, and the existing GPT-5.6 family. This is the app's curated chat
- * catalog, not the complete OpenAI API model or deprecation list.
- *
- * Per-model sources: https://developers.openai.com/api/docs/models/gpt-6-astra,
- * .../gpt-6.1-sol, .../gpt-6-sol, .../gpt-6-luna, .../gpt-5.6-sol, .../gpt-5.6-terra,
- * .../gpt-5.6-luna; migration guide:
- * https://developers.openai.com/api/docs/guides/latest-model. Deprecation
- * schedule: https://developers.openai.com/api/docs/deprecations
- */
-export const OPENAI_MODELS: OpenAIModel[] = [
-  {
-    id: "gpt-6-astra",
-    name: "GPT-6 Astra",
-    description: "Our most capable model, built for the hardest end-to-end work",
-    contextWindow: 1050000,
-    category: "reasoning",
-    capabilities: ["text", "vision"],
-    hasReasoning: true,
-    supportedReasoningEfforts: EFFORTS_WITHOUT_NONE,
-    defaultReasoningEffort: "medium",
-    pricing: { input: 10.0, output: 50.0 },
-  },
-  {
-    id: "gpt-6.1-sol",
-    name: "GPT-6.1 Sol",
-    description: "Near-Astra performance for complex work at a lower cost",
-    contextWindow: 1050000,
-    category: "reasoning",
-    capabilities: ["text", "vision"],
-    hasReasoning: true,
-    supportedReasoningEfforts: EFFORTS_WITHOUT_NONE,
-    defaultReasoningEffort: "medium",
-    pricing: { input: 2.0, output: 10.0 },
-  },
-  {
-    id: "gpt-6-sol",
-    name: "GPT-6 Sol",
-    description: "Built to power complex coding and agentic workflows",
-    contextWindow: 1050000,
-    category: "reasoning",
-    capabilities: ["text", "vision"],
-    hasReasoning: true,
-    recommended: true,
-    supportedReasoningEfforts: REASONING_EFFORTS,
-    defaultReasoningEffort: "medium",
-    pricing: { input: 2.0, output: 10.0 },
-  },
-  {
-    id: "gpt-6-luna",
-    name: "GPT-6 Luna",
-    description: "Our most efficient model for focused, high-volume tasks",
-    contextWindow: 1050000,
-    category: "reasoning",
-    capabilities: ["text", "vision"],
-    hasReasoning: true,
-    supportedReasoningEfforts: REASONING_EFFORTS,
-    defaultReasoningEffort: "medium",
-    pricing: { input: 0.1, output: 0.5 },
-  },
-  {
-    id: "gpt-5.6-sol",
-    name: "GPT-5.6 Sol",
-    description: "Flagship model for complex professional work",
-    contextWindow: 1050000,
-    category: "reasoning",
-    capabilities: ["text", "vision"],
-    hasReasoning: true,
-    supportedReasoningEfforts: REASONING_EFFORTS,
-    defaultReasoningEffort: "medium",
-    pricing: { input: 4.0, output: 20.0 },
-  },
-  {
-    id: "gpt-5.6-terra",
-    name: "GPT-5.6 Terra",
-    description: "GPT-5.6 model that balances intelligence and cost",
-    contextWindow: 1050000,
-    category: "reasoning",
-    capabilities: ["text", "vision"],
-    hasReasoning: true,
-    supportedReasoningEfforts: REASONING_EFFORTS,
-    defaultReasoningEffort: "medium",
-    pricing: { input: 2.0, output: 12.0 },
-  },
-  {
-    id: "gpt-5.6-luna",
-    name: "GPT-5.6 Luna",
-    description: "GPT-5.6 model optimized for cost-sensitive workloads",
-    contextWindow: 1050000,
-    category: "reasoning",
-    capabilities: ["text", "vision"],
-    hasReasoning: true,
-    supportedReasoningEfforts: REASONING_EFFORTS,
-    defaultReasoningEffort: "medium",
-    pricing: { input: 0.2, output: 1.2 },
-  },
-];
+export function parseModelId(id: string): { major: number; minor: number; tier: string } | null {
+  const match = id.match(MODEL_ID_PATTERN);
+  return match ? { major: Number(match[1]), minor: Number(match[2] ?? 0), tier: match[3] } : null;
+}
 
-export const DEFAULT_MODEL = OPENAI_MODELS.find((m) => m.recommended)?.id ?? OPENAI_MODELS[0].id;
+/** The newest model of every tier that is still being released, costliest first. */
+function selectCurrentModels(models: readonly OpenAIModel[]): OpenAIModel[] {
+  const newestByTier = new Map<string, { model: OpenAIModel; version: number }>();
+  for (const model of models) {
+    const parsed = parseModelId(model.id);
+    if (!parsed) continue;
+    const version = parsed.major * 1000 + parsed.minor;
+    if (version > (newestByTier.get(parsed.tier)?.version ?? -1)) {
+      newestByTier.set(parsed.tier, { model, version });
+    }
+  }
+  const newest = [...newestByTier.values()].map((entry) => entry.model);
+  const latestRelease = Math.max(...newest.map((model) => Date.parse(model.releaseDate)));
+  return newest
+    .filter((model) => latestRelease - Date.parse(model.releaseDate) <= TIER_RETIREMENT_DAYS * 86_400_000)
+    .sort((a, b) => (b.pricing?.output ?? 0) - (a.pricing?.output ?? 0));
+}
+
+// Filled at runtime from the live catalog (lib/modelCatalog.ts on the server,
+// ModelCatalogProvider in the browser). `byId` keeps superseded models so paused
+// runs and old conversations still resolve; `picker` is what users can choose.
+let byId = new Map<string, OpenAIModel>();
+let picker: OpenAIModel[] = [];
+
+export function setModelCatalog(
+  models: readonly OpenAIModel[],
+  unavailableIds: readonly string[] = []
+): void {
+  // A failed refresh must never wipe a registry that already works.
+  if (models.length === 0) return;
+  const unavailable = new Set(unavailableIds);
+  const current = selectCurrentModels(models.filter((model) => !unavailable.has(model.id)));
+  const recommendedId = (
+    current.find((model) => parseModelId(model.id)?.tier === DEFAULT_TIER) ?? current[0]
+  )?.id;
+  picker = current.map((model) => ({ ...model, recommended: model.id === recommendedId }));
+  byId = new Map([...models, ...picker].map((model) => [model.id, model]));
+}
+
+export function resetModelCatalog(): void {
+  byId = new Map();
+  picker = [];
+}
+
+export function getPickerModels(): readonly OpenAIModel[] {
+  return picker;
+}
+
+export function getDefaultModelId(): string {
+  return picker.find((model) => model.recommended)?.id ?? "";
+}
+
+export function getCheapestModelId(): string {
+  return picker.at(-1)?.id ?? "";
+}
+
+/** Maps a selection that left the picker to its successor in the same tier. */
+export function getSuccessorModelId(modelId: string): string {
+  if (picker.length === 0 || picker.some((model) => model.id === modelId)) return modelId;
+  const tier = parseModelId(modelId)?.tier;
+  return picker.find((model) => parseModelId(model.id)?.tier === tier)?.id ?? getDefaultModelId();
+}
 
 /**
  * Blended cost per 1M tokens, weighted to reflect typical chat usage
@@ -213,21 +160,15 @@ function getBlendedCost(model: OpenAIModel): number | null {
   return model.pricing.input * 0.2 + model.pricing.output * 0.8;
 }
 
-const CHEAPEST_BLENDED_COST = (() => {
-  const costs = OPENAI_MODELS.map(getBlendedCost).filter(
-    (cost): cost is number => cost !== null && cost > 0
-  );
-  return costs.length > 0 ? Math.min(...costs) : null;
-})();
-
 /**
- * Returns a cost multiplier relative to the cheapest priced model (= 1x),
+ * Returns a cost multiplier relative to the cheapest model in the picker (= 1x),
  * or null if pricing data is unavailable.
  */
 export function getModelCostMultiplier(model: OpenAIModel): number | null {
   const blended = getBlendedCost(model);
-  if (blended === null || CHEAPEST_BLENDED_COST === null) return null;
-  return blended / CHEAPEST_BLENDED_COST;
+  const costs = picker.map(getBlendedCost).filter((cost): cost is number => cost !== null && cost > 0);
+  if (blended === null || costs.length === 0) return null;
+  return blended / Math.min(...costs);
 }
 
 export function formatCostMultiplier(multiplier: number): string {
@@ -236,12 +177,8 @@ export function formatCostMultiplier(multiplier: number): string {
   return "1x";
 }
 
-const OPENAI_MODELS_BY_ID = new Map(
-  OPENAI_MODELS.map((model) => [model.id, model])
-);
-
 export function getModelById(modelId: string): OpenAIModel | undefined {
-  return OPENAI_MODELS_BY_ID.get(modelId);
+  return byId.get(modelId);
 }
 
 export function isReasoningEffortSupported(
