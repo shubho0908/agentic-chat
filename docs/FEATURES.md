@@ -145,4 +145,4 @@ Ready to try these features? Check out the [Setup Guide](../SETUP.md) for instal
 
 ## Architecture
 
-For technical implementation details, see the main [README](../README.md).
+For the decision checkpoints behind routing and retrieval, see the [Jev decision layer](./JEV.md).
