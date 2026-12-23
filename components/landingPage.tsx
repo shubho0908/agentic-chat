@@ -1,6 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { useCallback, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, Play, Plus } from "lucide-react";
 import { AuthModal } from "@/components/authModal";
 import {
@@ -21,12 +21,6 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 import { siteConfig } from "@/lib/seo";
 
 const display = `${newsreader.className} font-normal tracking-[-0.04em]`;
-
-const InteractionShowcase = dynamic(
-  () => import("@/components/landing/interaction-showcase/interactionShowcase")
-    .then((module) => module.InteractionShowcase),
-  { loading: () => <output className="grid flex-1 place-items-center text-sm text-muted-foreground">Opening sample conversation&hellip;</output> },
-);
 
 const integrations = [
   { name: "Gmail", Icon: GmailIcon },
@@ -56,29 +50,111 @@ const questions = [
   },
 ];
 
+function demoSource() {
+  const connection = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  const compact = window.matchMedia("(max-width: 700px)").matches
+    || connection?.saveData
+    || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "");
+  return compact ? "/landing/demo-small.mp4" : "/landing/demo.mp4";
+}
+
 function Demo({ inline = false }: { inline?: boolean }) {
+  const player = useRef<HTMLVideoElement | null>(null);
+  const [paused, setPaused] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  const play = useCallback((video: HTMLVideoElement) => {
+    video.play().catch((error) => {
+      if (error.name !== "NotAllowedError") throw error;
+      video.muted = true;
+      return video.play();
+    }).catch((error) => {
+      if (error.name !== "AbortError" && player.current === video) setFailed(true);
+    });
+  }, []);
+
+  // Keep the same media element so opening the dialog reuses buffered bytes.
+  const prepare = useCallback(() => {
+    if (player.current) return player.current;
+    const video = document.createElement("video");
+    video.className = "pointer-events-none block w-full";
+    video.loop = true;
+    video.playsInline = true;
+    video.disablePictureInPicture = true;
+    video.disableRemotePlayback = true;
+    video.preload = "metadata";
+    video.poster = "/landing/demo.jpg";
+    video.src = demoSource();
+    player.current = video;
+    return video;
+  }, []);
+
+  const mountPlayer = useCallback((container: HTMLSpanElement | null) => {
+    if (!container) return;
+    const video = prepare();
+    video.onplay = () => setPaused(false);
+    video.onpause = () => setPaused(true);
+    video.onerror = () => setFailed(true);
+    container.append(video);
+    if (video.error) video.load();
+    play(video);
+    return () => {
+      video.pause();
+      video.remove();
+      player.current = null;
+    };
+  }, [play, prepare]);
+
+  function togglePlayback() {
+    const video = player.current;
+    if (!video) return;
+    if (failed || video.error) {
+      setFailed(false);
+      video.load();
+    }
+    if (video.paused) play(video);
+    else video.pause();
+  }
+
   return (
-    <Dialog>
-      <DialogTrigger className={inline ? styles.demoLink : styles.secondary}>
+    <Dialog onOpenChange={(open) => {
+      if (open) setFailed(false);
+      else player.current?.pause();
+    }}>
+      <DialogTrigger
+        className={inline ? styles.demoLink : styles.secondary}
+        onPointerEnter={prepare}
+        onPointerDown={prepare}
+        onFocus={prepare}
+      >
         <Play aria-hidden="true" size={15} fill="currentColor" />
         {inline ? "Walk through the release" : "Watch demo"}
       </DialogTrigger>
       <DialogContent
         variant="bare"
         aria-describedby={undefined}
-        onOpenAutoFocus={(event) => {
-          // The first focusable child is a tool accordion, not the start of the conversation.
-          event.preventDefault();
-          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true });
-        }}
-        className={`${dmSans.className} ${styles.page} ${styles.demo} flex h-[94dvh] w-[min(96vw,63rem)] max-w-none flex-col overflow-hidden rounded-2xl shadow-2xl focus:outline-none sm:h-[min(92dvh,41rem)] sm:rounded-3xl`}
+        className={`${dmSans.className} ${styles.page} ${styles.demo} w-[min(96vw,63rem,calc(160dvh-8rem))] max-w-none overflow-hidden rounded-2xl shadow-2xl sm:rounded-3xl`}
       >
         <DialogTitle className="flex min-h-16 shrink-0 items-center gap-2.5 border-b border-border px-4 pr-14 text-base tracking-tight sm:min-h-[4.25rem] sm:px-7">
           <span aria-hidden="true"><Logo size={26} /></span>
           Agentic Chat
-          <span className="ml-1 border-l border-border pl-3 text-xs font-normal text-muted-foreground sm:text-sm"><span className="max-[360px]:hidden">Interactive </span>Demo</span>
+          <span className="ml-1 border-l border-border pl-3 text-xs font-normal text-muted-foreground sm:text-sm">Demo</span>
         </DialogTitle>
-        <InteractionShowcase />
+        <button
+          type="button"
+          aria-label={failed ? "Retry demo" : paused ? "Play demo" : "Pause demo"}
+          className="relative block aspect-video w-full cursor-pointer bg-slate-950"
+          onClick={togglePlayback}
+        >
+          <span ref={mountPlayer} className="block" />
+          {failed && (
+            <span role="alert" className="absolute inset-0 grid place-items-center bg-slate-950/80 text-white">
+              Video unavailable. Tap to retry.
+            </span>
+          )}
+        </button>
       </DialogContent>
     </Dialog>
   );

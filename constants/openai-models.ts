@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * Reasoning effort levels offered in the composer. The enum mirrors OpenAI's
  * reasoning effort values; each model offers only the subset it actually
@@ -15,8 +13,6 @@ export const REASONING_EFFORTS = [
   "xhigh",
   "max",
 ] as const;
-
-export const reasoningEffortSchema = z.enum(REASONING_EFFORTS);
 
 export type ReasoningEffortLevel = (typeof REASONING_EFFORTS)[number];
 

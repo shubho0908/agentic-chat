@@ -1,11 +1,14 @@
+import { z } from "zod";
 import type { ReasoningEffort } from "openai/resources/shared";
 import {
   getDefaultReasoningEffort,
   getModelById,
   isReasoningEffortSupported,
-  reasoningEffortSchema,
+  REASONING_EFFORTS,
   type ReasoningEffortLevel,
 } from "@/constants/openai-models";
+
+const reasoningEffortSchema = z.enum(REASONING_EFFORTS);
 
 export function validateRequestedModel(model: string): string | null {
   return getModelById(model) ? model : null;

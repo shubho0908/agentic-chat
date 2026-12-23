@@ -84,7 +84,7 @@ export default function RootLayout({
       <body
         className="antialiased selection:bg-primary/20 bg-background"
       >
-        <div className="fixed inset-0 z-[-1] opacity-[0.03] dark:opacity-[0.03] pointer-events-none mix-blend-overlay bg-[url('/noise.svg')]" />
+        <div data-page-noise className="fixed inset-0 z-[-1] opacity-[0.03] dark:opacity-[0.03] pointer-events-none mix-blend-overlay bg-[url('/noise.svg')]" />
         <QueryProvider>
           <ThemeProvider
             attribute="class"

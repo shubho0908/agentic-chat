@@ -49,6 +49,12 @@ function Flock({ distant = false }: { distant?: boolean }) {
 export function Landscape({ night = false }: { night?: boolean }) {
   return (
     <div className={styles.landscape}>
+      {!night && (
+        <>
+          <link rel="preload" as="image" href={summitMobile.src} media="(max-aspect-ratio: 4/5)" fetchPriority="high" />
+          <link rel="preload" as="image" href={summit.src} media="(aspect-ratio > 4/5)" fetchPriority="high" />
+        </>
+      )}
       <picture>
         <source media="(max-aspect-ratio: 4/5)" srcSet={night ? midnightMobile.src : summitMobile.src} />
         <Image

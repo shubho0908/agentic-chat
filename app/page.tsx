@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import RouteLoading from "@/components/chat/routeLoading";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
@@ -63,26 +65,28 @@ const homeStructuredData = [
   },
 ];
 
+async function SessionHome({ currentYear, requestHeaders }: { currentYear: number; requestHeaders: Headers }) {
+  const session = await auth.api.getSession({ headers: requestHeaders }).catch(() => null);
+  if (!session?.user) return <HomeEntry signedIn={false} currentYear={currentYear} />;
+
+  return (
+    <ModelCatalog>
+      <HomeEntry signedIn currentYear={currentYear} />
+    </ModelCatalog>
+  );
+}
+
 export default async function Home() {
   const currentYear = new Date().getFullYear();
-  let session = null;
-
-  try {
-    const requestHeaders = await headers();
-    if (getSessionCookie(requestHeaders)) {
-      session = await auth.api.getSession({ headers: requestHeaders });
-    }
-  } catch {
-    session = null;
-  }
+  const requestHeaders = await headers();
 
   return (
     <>
       <JsonLd data={homeStructuredData} />
-      {session?.user ? (
-        <ModelCatalog>
-          <HomeEntry signedIn currentYear={currentYear} />
-        </ModelCatalog>
+      {getSessionCookie(requestHeaders) ? (
+        <Suspense fallback={<RouteLoading />}>
+          <SessionHome currentYear={currentYear} requestHeaders={requestHeaders} />
+        </Suspense>
       ) : (
         <HomeEntry signedIn={false} currentYear={currentYear} />
       )}

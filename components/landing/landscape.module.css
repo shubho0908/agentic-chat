@@ -24,14 +24,7 @@
 
 .demo {
   --background: white;
-  --card: white;
   --border: #dce4ed;
-  --muted: #edf2f7;
-  --primary: var(--ink);
-  --primary-foreground: white;
-  --destructive: #ad3442;
-  --chat-user-bubble: #e7f0fc;
-  --chat-user-bubble-border: #d5e3f4;
   background: white;
   color-scheme: light;
 }
@@ -61,6 +54,11 @@
   border-radius: 1.25rem;
   border: 1px solid #dfe5eb;
   box-shadow: 0 2px 3px #0c294007, 0 20px 60px -28px #173b6533;
+}
+
+/* The opaque landing page covers the app's full-screen turbulence filter. */
+body:has(.hero) [data-page-noise] {
+  display: none;
 }
 
 .hero {
