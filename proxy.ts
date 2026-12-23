@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 import { appBaseUrl } from "@/lib/appUrl";
 
 const PUBLIC_PATHS = ["/", "/privacy", "/terms"];
@@ -57,6 +58,18 @@ function pageToMarkdown(pathname: string): string {
   ].join("\n");
 }
 
+// Without a session cookie there is nothing to look up, so "/" is served from the
+// static copy of the landing page. The address in the browser stays "/".
+function pageResponse(request: NextRequest): NextResponse {
+  if (request.nextUrl.pathname !== "/" || getSessionCookie(request)) {
+    return NextResponse.next();
+  }
+
+  const url = request.nextUrl.clone();
+  url.pathname = "/signed-out";
+  return NextResponse.rewrite(url);
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -78,7 +91,7 @@ export function proxy(request: NextRequest) {
     });
   }
 
-  const response = NextResponse.next();
+  const response = pageResponse(request);
   response.headers.set("Link", buildLinkHeaders(appBaseUrl));
   response.headers.append("Vary", "Accept");
   return response;
